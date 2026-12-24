@@ -1,0 +1,2232 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#FFDD00">
+<title>스팀 마스터! 벨벳 폼 시뮬레이터</title>
+<style>
+/* =========================================================
+   스팀 마스터! 벨벳 폼 시뮬레이터
+   Look: warm Mega café — Mega Yellow (#FFDD00) · espresso ink (#1A1A1A) · milk cream (#FFFDF5)
+   Flat sticker shadows, Jua display type + Pretendard reading type. Mobile-first 390×844.
+   ========================================================= */
+:root{
+  --yellow:#FFDD00;
+  --yellow-hi:#FFEC6B;
+  --yellow-deep:#E5BC00;
+  --cream:#FFFDF5;
+  --cream-2:#FFF6DC;
+  --paper:#FFFDF7;
+  --ink:#1A1A1A;
+  --muted:#6B5E4A;
+  --red:#C93F2B;
+  --red-soft:#FFE3DB;
+  --green:#1E7B45;
+  --green-soft:#E1F5E7;
+  --orange:#B45309;
+  --shadow:0 3px 0 #1A1A1A;
+  --shadow-lg:0 5px 0 #1A1A1A;
+  --shadow-btn:0 5px 0 #1A1A1A;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;}
+html{background:#FFEFB0;}
+body{
+  min-height:100vh; min-height:100dvh;
+  color:var(--ink);
+  font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;
+  background:#FFEFB0;
+  overflow-x:hidden;
+  -webkit-text-size-adjust:100%;
+  word-break:keep-all;
+}
+button{font-family:inherit;color:inherit;cursor:pointer;}
+button:focus-visible{outline:3px solid #2E77B5;outline-offset:2px;}
+[hidden]{display:none !important;}
+
+#app{
+  position:relative; width:100%; max-width:500px; margin:0 auto;
+  min-height:100vh; min-height:100dvh;
+  background:radial-gradient(circle at 50% 0%, #FFFDF5 0%, #FFF8E4 55%, #FFEFC2 100%);
+}
+@media (min-width:620px){
+  #app{border-left:3px solid var(--ink); border-right:3px solid var(--ink); box-shadow:0 0 60px rgba(90,60,0,.18);}
+}
+.screen{display:none;}
+.screen.active{display:block; animation:fadeUp .28s ease both;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px);} to{opacity:1;transform:none;}}
+@keyframes fadeIn{from{opacity:0;} to{opacity:1;}}
+@keyframes toastIn{from{opacity:0;transform:translateY(-8px) scale(.97);} to{opacity:1;transform:none;}}
+@keyframes stampIn{0%{transform:scale(2.1) rotate(18deg); opacity:0;} 62%{transform:scale(.9) rotate(5deg); opacity:1;} 100%{transform:scale(1) rotate(8deg); opacity:1;}}
+@keyframes popIn{0%{transform:scale(.6); opacity:0;} 70%{transform:scale(1.06);} 100%{transform:scale(1); opacity:1;}}
+@keyframes pulseDot{from{transform:scale(1);} to{transform:scale(1.35);}}
+
+/* ---------- badges & buttons ---------- */
+.badge{
+  display:inline-flex; align-items:center; gap:6px;
+  font-weight:900; font-size:12px; line-height:1.1; letter-spacing:.02em;
+  color:var(--ink); background:var(--yellow); border:2.4px solid var(--ink); border-radius:999px;
+  padding:6px 12px 5px; box-shadow:0 2px 0 var(--ink); white-space:nowrap;
+}
+.btn{
+  border:2.5px solid var(--ink); border-radius:16px; background:var(--paper);
+  font-weight:800; font-size:15px; min-height:48px; padding:10px 16px;
+  display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  box-shadow:var(--shadow); transition:transform .08s ease, box-shadow .08s ease, background .12s ease;
+}
+.btn:active{transform:translateY(3px); box-shadow:none;}
+.btn-big{
+  width:100%; min-height:74px; border:3px solid var(--ink); border-radius:20px;
+  background:linear-gradient(180deg,#FFE84A 0%, #FFDD00 55%, #FFD000 100%);
+  box-shadow:0 6px 0 var(--ink);
+  display:flex; align-items:center; justify-content:center; gap:12px;
+  padding:10px 14px; transition:transform .08s ease, box-shadow .08s ease;
+}
+.btn-big:active{transform:translateY(4px); box-shadow:0 2px 0 var(--ink);}
+.btn-big > svg{width:44px; height:44px; flex:0 0 44px; display:block;}
+.btn-big .bt{display:flex; flex-direction:column; align-items:flex-start; gap:1px; text-align:left; min-width:0;}
+.btn-big .bt b{font-family:'Jua','Pretendard',sans-serif; font-weight:400; font-size:26px; line-height:1.05; letter-spacing:-.01em; white-space:nowrap;}
+.btn-big .bt span{font-size:12px; font-weight:800; color:#4B3E10; white-space:nowrap;}
+.btn-big.center .bt{align-items:center; text-align:center;}
+.btn-line{
+  width:100%; min-height:48px; border:2.4px solid var(--ink); border-radius:15px; background:var(--paper);
+  font-weight:800; font-size:14.5px; box-shadow:0 3px 0 var(--ink);
+  display:flex; align-items:center; justify-content:center; gap:7px;
+  transition:transform .08s ease, box-shadow .08s ease;
+}
+.btn-line:active{transform:translateY(2px); box-shadow:0 1px 0 var(--ink);}
+.btn-line svg{width:18px; height:18px; display:block;}
+
+/* =========================================================
+   START SCREEN
+   ========================================================= */
+#screenStart{
+  padding:calc(12px + env(safe-area-inset-top)) 16px calc(10px + env(safe-area-inset-bottom));
+  min-height:100vh; min-height:100dvh;
+  flex-direction:column; align-items:center;
+}
+#screenStart.active{display:flex;}
+.st-top{display:flex; justify-content:center; margin-top:2px;}
+.hero{width:min(100%, 340px); margin:4px auto 0;}
+.hero svg{display:block; width:100%; height:auto; filter:drop-shadow(0 6px 0 rgba(26,26,26,.08));}
+.st-head{text-align:center; margin-top:2px;}
+.st-title{
+  margin:0; font-family:'Jua','Pretendard',sans-serif; font-weight:400;
+  font-size:clamp(42px, 12.4vw, 54px); line-height:1.02; letter-spacing:-.02em; color:var(--ink);
+}
+.st-title .hl{
+  display:inline-block; background:var(--yellow); padding:0 10px 2px; border-radius:14px;
+  border:2.6px solid var(--ink); box-shadow:0 4px 0 var(--ink); transform:rotate(-2deg);
+  margin-left:2px;
+}
+.st-sub{
+  margin:10px 0 0; font-size:15.5px; font-weight:800; color:var(--muted); letter-spacing:-.01em;
+}
+.chips{display:flex; justify-content:center; gap:7px; flex-wrap:wrap; margin-top:12px;}
+.chip{
+  font-size:12.5px; font-weight:800; line-height:1.15; color:var(--ink); background:var(--paper);
+  border:2.2px solid var(--ink); border-radius:999px; padding:6px 12px 5px;
+  box-shadow:0 2px 0 var(--ink); white-space:nowrap;
+}
+.st-actions{width:100%; max-width:372px; margin:16px auto 0; display:flex; flex-direction:column; gap:9px;}
+.st-rounds{
+  width:100%; max-width:372px; margin:12px auto 0; background:var(--paper); border:2.5px solid var(--ink);
+  border-radius:18px; box-shadow:var(--shadow); padding:8px 11px; display:flex; flex-direction:column; gap:6px;
+}
+.sr-row{display:flex; align-items:center; gap:7px; font-size:12.5px; font-weight:800; min-width:0;}
+.sr-tag{
+  font-family:'Jua','Pretendard',sans-serif; font-size:12px; line-height:1; background:var(--cream-2);
+  border:2px solid var(--ink); border-radius:8px; padding:3px 6px 2px; flex:0 0 auto;
+}
+.sr-row b{font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0;}
+.sr-goal{margin-left:auto; color:var(--muted); font-size:11.5px; white-space:nowrap; flex:0 0 auto;}
+.st-best{
+  margin:10px auto 0; display:inline-flex; align-items:center; gap:5px;
+  font-size:12.5px; font-weight:800; color:var(--ink); background:var(--paper);
+  border:2px solid var(--ink); border-radius:999px; padding:5px 12px 4px; box-shadow:0 2px 0 var(--ink);
+}
+.st-best b{font-family:'Jua','Pretendard',sans-serif; font-weight:400; font-size:14px;}
+.st-foot{
+  margin:auto auto 0; padding-top:12px; text-align:center; font-size:11px; font-weight:700;
+  color:var(--muted); line-height:1.5; max-width:340px;
+}
+.st-note{margin-top:4px; font-size:11px; font-weight:800; color:var(--red); text-align:center;}
+
+/* =========================================================
+   HOW TO MODAL
+   ========================================================= */
+.modal{
+  position:fixed; inset:0; z-index:80; display:flex; align-items:center; justify-content:center;
+  padding:18px; background:rgba(26,26,26,.55); animation:fadeIn .18s ease both;
+}
+.modal-card{
+  width:100%; max-width:400px; max-height:calc(100dvh - 36px); overflow:auto;
+  background:var(--cream); border:3px solid var(--ink); border-radius:24px; box-shadow:0 8px 0 rgba(26,26,26,.5);
+  padding:16px 16px calc(14px + env(safe-area-inset-bottom));
+  animation:popIn .24s cubic-bezier(.2,1.4,.4,1) both;
+}
+.modal-card h2{
+  margin:0 0 10px; font-family:'Jua','Pretendard',sans-serif; font-weight:400; font-size:23px; text-align:center;
+}
+.how-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px;}
+.how-list li{
+  display:flex; gap:9px; align-items:flex-start; background:var(--paper); border:2.2px solid var(--ink);
+  border-radius:14px; padding:9px 10px; font-size:13.5px; font-weight:700; line-height:1.45; box-shadow:0 2px 0 var(--ink);
+}
+.how-list .num{
+  flex:0 0 26px; width:26px; height:26px; border-radius:50%; background:var(--yellow); border:2px solid var(--ink);
+  display:grid; place-items:center; font-family:'Jua','Pretendard',sans-serif; font-size:14px; line-height:1;
+}
+.how-list mark{background:var(--yellow-hi); color:var(--ink); font-weight:900; padding:0 3px; border-radius:4px;}
+.how-list b{font-weight:900;}
+.how-zones{display:flex; gap:6px; margin:10px 0 12px;}
+.how-zones span{
+  flex:1; text-align:center; font-size:11.5px; font-weight:800; line-height:1.25;
+  border:2px solid var(--ink); border-radius:10px; padding:5px 4px;
+}
+.hz1{background:#FFE3B0;} .hz2{background:#CBEFD4;} .hz3{background:#FFD3C7;}
+
+/* =========================================================
+   GAME SCREEN
+   ========================================================= */
+#screenGame{
+  padding:calc(6px + env(safe-area-inset-top)) 12px calc(8px + env(safe-area-inset-bottom));
+}
+#screenGame.active{display:flex; flex-direction:column; gap:7px; min-height:100vh; min-height:100dvh;}
+.hud{
+  background:var(--paper); border:2.5px solid var(--ink); border-radius:18px;
+  box-shadow:var(--shadow); padding:6px 10px 9px;
+}
+.hud-row1{display:flex; align-items:center; gap:8px; min-height:44px; min-width:0;}
+.round-chip{
+  flex:0 0 auto; font-family:'Jua','Pretendard',sans-serif; font-size:15px; line-height:1;
+  background:var(--yellow); border:2px solid var(--ink); border-radius:10px;
+  padding:5px 8px 4px; box-shadow:0 2px 0 var(--ink); white-space:nowrap;
+}
+.round-name{
+  font-family:'Jua','Pretendard',sans-serif; font-weight:400; font-size:18px; line-height:1.1;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0;
+}
+.icon-btn{
+  margin-left:auto; flex:0 0 auto; width:46px; height:46px; border-radius:14px;
+  border:2.5px solid var(--ink); background:var(--cream); box-shadow:0 2px 0 var(--ink);
+  display:grid; place-items:center; color:var(--ink);
+  transition:transform .08s ease, box-shadow .08s ease, background .15s ease;
+}
+.icon-btn:active{transform:translateY(2px); box-shadow:none;}
+.icon-btn svg{width:25px; height:25px; display:block;}
+.icon-btn.muted{background:#EFE7D2; color:#7A6C55;}
+.icon-btn.unsupported{opacity:.45;}
+.temp-row{display:flex; align-items:flex-end; gap:7px; margin-top:0; min-width:0;}
+.temp-box{display:flex; align-items:baseline; gap:2px; line-height:1;}
+.temp-num{
+  font-family:'JetBrains Mono','Pretendard',monospace; font-weight:800; font-size:35px; letter-spacing:-.03em;
+  font-variant-numeric:tabular-nums;
+}
+.temp-unit{font-weight:900; font-size:16px;}
+.temp-tag{
+  font-size:11.5px; font-weight:800; border-radius:999px; padding:4px 8px; border:2px solid var(--ink);
+  background:var(--cream); margin-bottom:4px; white-space:nowrap; line-height:1.1;
+}
+.temp-tag.ok{background:var(--green-soft); border-color:var(--green); color:#145C33;}
+.temp-tag.hot{background:#FFDCD3; border-color:var(--red); color:#A82E1C;}
+.temp-tag.mid{background:#FFE8C2; border-color:var(--orange); color:#8A3D06;}
+.goal-chip{
+  margin-left:auto; margin-bottom:3px; font-size:12px; font-weight:800; line-height:1.1;
+  background:var(--cream); border:2px solid var(--ink); border-radius:11px; padding:5px 8px; white-space:nowrap;
+  flex:0 0 auto;
+}
+.temp-bar{margin-top:4px;}
+.tb-wrap{position:relative; height:20px;}
+.tb-track{
+  position:absolute; left:0; right:0; top:4px; height:13px; border-radius:999px;
+  border:2px solid var(--ink); background:#EFE5CB; overflow:hidden;
+}
+.tb-goal{position:absolute; top:0; bottom:0; background:#B9E9C7; transition:left .2s, width .2s;}
+.tb-over{
+  position:absolute; top:0; bottom:0; right:0; left:77.5%;
+  background:repeating-linear-gradient(135deg,#FFC4B5 0 6px,#FFDFD6 6px 12px);
+}
+.tb-fill{position:absolute; left:0; top:0; bottom:0; width:0%; background:#FFD84D; border-right:1.5px solid rgba(26,26,26,.35);}
+.tb-mark{
+  position:absolute; top:1px; left:0%; width:18px; height:18px; margin-left:-9px;
+  border-radius:50%; background:var(--ink); border:3px solid #fff; box-shadow:0 0 0 2px var(--ink);
+  pointer-events:none;
+}
+
+.stage{
+  position:relative; border:2.5px solid var(--ink); border-radius:22px; overflow:hidden;
+  box-shadow:var(--shadow); background:#FFF8E3; touch-action:none;
+  user-select:none; -webkit-user-select:none; cursor:grab; min-width:0;
+}
+.stage:active{cursor:grabbing;}
+#scene{display:block; width:100%; aspect-ratio:360/390; height:auto;}
+.toast{
+  position:absolute; left:10px; right:10px; bottom:10px; pointer-events:none;
+  background:rgba(26,26,26,.93); color:var(--cream); border-radius:14px; padding:8px 12px 9px;
+  text-align:center; animation:toastIn .22s ease both; box-shadow:0 3px 0 rgba(0,0,0,.25);
+}
+.toast b{display:block; font-family:'Jua','Pretendard',sans-serif; font-weight:400; font-size:17px; color:var(--yellow); line-height:1.2;}
+.toast span{display:block; font-size:11.5px; font-weight:700; margin-top:2px; opacity:.95;}
+
+.status{
+  border:2.5px solid var(--ink); border-radius:14px; padding:8px 12px; min-height:42px;
+  background:var(--paper); box-shadow:0 2px 0 var(--ink);
+  font-size:14px; font-weight:800; text-align:center; line-height:1.28;
+  display:flex; align-items:center; justify-content:center;
+  transition:background .15s, border-color .15s, color .15s;
+}
+.status[data-st="sweet"]{background:var(--green-soft); border-color:var(--green); color:#145C33;}
+.status[data-st="shallow"]{background:#FFF0D2; border-color:var(--orange); color:#8A3D06;}
+.status[data-st="deep"]{background:var(--red-soft); border-color:var(--red); color:#A82E1C;}
+.status[data-st="over"]{background:#FFD7CE; border-color:var(--red); color:#8F1F10;}
+
+.stats{display:flex; gap:7px; min-width:0;}
+.stat{
+  flex:1; min-width:0; display:flex; align-items:center; gap:6px;
+  background:var(--paper); border:2px solid var(--ink); border-radius:12px;
+  padding:5px 8px; min-height:36px; font-size:12px; font-weight:800; box-shadow:0 2px 0 var(--ink);
+  transition:background .15s, border-color .15s, color .15s;
+}
+.stat-k{color:var(--muted); white-space:nowrap;}
+.foam-bar{
+  flex:1; min-width:24px; height:11px; border-radius:999px; border:1.6px solid var(--ink);
+  background:#EFE5CB; overflow:hidden;
+}
+.foam-bar i{display:block; height:100%; width:0%; background:#FFD84D; transition:width .08s linear, background .2s;}
+.foam-bar[data-st="velvet"] i{background:#3FB36B;}
+.foam-bar[data-st="coarse"] i{background:#F08A24;}
+.stat.warn{background:var(--red-soft); border-color:var(--red); color:#A82E1C;}
+.stat-v{white-space:nowrap; font-variant-numeric:tabular-nums;}
+
+.depth-row{display:flex; gap:7px; align-items:stretch;}
+.depth-btn{
+  flex:1; min-height:50px; border-radius:15px; border:2.5px solid var(--ink); background:var(--paper);
+  box-shadow:0 4px 0 var(--ink); display:flex; align-items:center; justify-content:center; gap:5px;
+  font-family:'Jua','Pretendard',sans-serif; font-weight:400; font-size:19px; line-height:1;
+  transition:transform .08s ease, box-shadow .08s ease;
+  touch-action:none; user-select:none; -webkit-user-select:none;
+}
+.depth-btn:active{transform:translateY(3px); box-shadow:0 1px 0 var(--ink);}
+.depth-btn .arr{font-family:'Pretendard',sans-serif; font-size:14px; font-weight:900;}
+.depth-hint{
+  flex:0 0 74px; display:flex; align-items:center; justify-content:center; text-align:center;
+  font-size:10.5px; font-weight:800; color:var(--muted); line-height:1.3;
+}
+.btn-steam{
+  width:100%; min-height:72px; border:3px solid var(--ink); border-radius:20px;
+  background:linear-gradient(180deg,#FFE84A 0%, #FFDD00 55%, #FFD000 100%);
+  box-shadow:0 6px 0 var(--ink); display:flex; align-items:center; justify-content:center; gap:10px;
+  font-family:'Jua','Pretendard',sans-serif; font-weight:400; font-size:clamp(21px, 6.1vw, 25px);
+  line-height:1; padding:8px 12px; transition:transform .08s ease, box-shadow .08s ease, background .15s ease;
+  white-space:nowrap;
+}
+.btn-steam:active{transform:translateY(4px); box-shadow:0 2px 0 var(--ink);}
+.btn-steam .valve{
+  width:18px; height:18px; border-radius:50%; border:2.6px solid var(--ink); background:#fff; flex:0 0 18px;
+  box-shadow:inset 0 0 0 3px var(--yellow);
+}
+.btn-steam.on{
+  background:linear-gradient(180deg,#FF7C5F 0%, #F04B2F 55%, #D93A1F 100%); color:#fff;
+}
+.btn-steam.on .valve{background:#fff; box-shadow:inset 0 0 0 3px #F04B2F; animation:pulseDot .5s ease-in-out infinite alternate;}
+.btn-steam.on:active{box-shadow:0 2px 0 var(--ink);}
+
+/* =========================================================
+   RESULT SCREEN
+   ========================================================= */
+#screenResult{
+  padding:calc(8px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom));
+}
+#screenResult.active{display:flex; flex-direction:column; gap:10px; min-height:100vh; min-height:100dvh;}
+.res-top{display:flex; justify-content:center; align-items:center; gap:8px;}
+.res-badge{
+  font-family:'Jua','Pretendard',sans-serif; font-size:15px; line-height:1;
+  background:var(--yellow); border:2px solid var(--ink); border-radius:10px; padding:5px 9px 4px;
+  box-shadow:0 2px 0 var(--ink); white-space:nowrap;
+}
+.res-roundname{font-weight:800; font-size:13.5px; color:var(--muted);}
+.res-stage{
+  position:relative; border:2.5px solid var(--ink); border-radius:22px; box-shadow:var(--shadow);
+  background:radial-gradient(circle at 50% 42%, #FFFDF5 0%, #FFF6DC 70%, #FFEFC2 100%);
+  padding:2px 8px 0; display:flex; align-items:center; justify-content:center; min-height:226px;
+}
+.res-cup{width:min(62vw, 238px); flex:0 0 auto;}
+.res-cup svg{display:block; width:100%; height:auto;}
+.grade-stamp{
+  position:absolute; right:12px; top:12px; width:76px; height:76px; border-radius:50%;
+  border:3.5px solid var(--ink); display:grid; place-items:center; background:#FFDD00;
+  box-shadow:0 3px 0 var(--ink); transform:rotate(8deg); animation:stampIn .5s cubic-bezier(.2,1.5,.4,1) both;
+}
+.grade-stamp b{font-family:'Jua','Pretendard',sans-serif; font-weight:400; font-size:40px; line-height:1; margin-top:-6px;}
+.grade-stamp span{position:absolute; bottom:8px; font-size:9px; font-weight:900; letter-spacing:.08em;}
+.grade-stamp[data-g="S"]{background:#FFDD00;}
+.grade-stamp[data-g="A"]{background:#93E1AB;}
+.grade-stamp[data-g="B"]{background:#BEDCF5;}
+.grade-stamp[data-g="C"]{background:#FFB5A4;}
+.res-cupname{
+  margin:0; text-align:center; font-family:'Jua','Pretendard',sans-serif; font-weight:400;
+  font-size:29px; line-height:1.14; letter-spacing:-.01em;
+}
+.res-sub{margin:0; text-align:center; font-size:13px; font-weight:800; color:var(--muted);}
+.res-stats{display:grid; grid-template-columns:1fr 1fr; gap:7px;}
+.rs{
+  background:var(--paper); border:2px solid var(--ink); border-radius:13px; padding:6px 9px 7px;
+  box-shadow:0 2px 0 var(--ink); display:flex; flex-direction:column; gap:1px; min-width:0;
+}
+.rs span{font-size:11px; font-weight:800; color:var(--muted); line-height:1.1;}
+.rs b{font-size:17px; font-weight:900; line-height:1.2; font-variant-numeric:tabular-nums;}
+.rs i{font-style:normal; font-size:11px; font-weight:800; color:var(--muted); line-height:1.2;}
+.rs i.ok{color:#1E7B45;}
+.rs i.bad{color:#C93F2B;}
+.tipbox{
+  background:var(--paper); border:2.5px solid var(--ink); border-radius:16px; box-shadow:0 3px 0 var(--ink);
+  padding:9px 11px; display:flex; gap:9px; align-items:flex-start;
+}
+.tip-tag{
+  flex:0 0 auto; font-family:'Jua','Pretendard',sans-serif; font-size:12px; line-height:1;
+  background:var(--yellow); border:2px solid var(--ink); border-radius:8px; padding:4px 7px 3px; margin-top:1px;
+  white-space:nowrap;
+}
+.tipbox p{margin:0; font-size:13px; font-weight:700; line-height:1.48;}
+.res-actions{margin-top:auto; display:flex; flex-direction:column; gap:8px; padding-top:4px;}
+
+/* =========================================================
+   FINAL SCREEN
+   ========================================================= */
+#screenFinal{
+  padding:calc(8px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom));
+}
+#screenFinal.active{display:flex; flex-direction:column; gap:9px; min-height:100vh; min-height:100dvh;}
+.fin-top{display:flex; justify-content:center;}
+.fin-hero{
+  display:flex; align-items:center; justify-content:center; gap:18px;
+  background:var(--paper); border:2.5px solid var(--ink); border-radius:22px; box-shadow:var(--shadow);
+  padding:10px 14px;
+}
+.fin-grade{
+  position:relative; width:96px; height:96px; border-radius:50%; border:3.5px solid var(--ink);
+  display:grid; place-items:center; box-shadow:0 3px 0 var(--ink); transform:rotate(-6deg); flex:0 0 96px;
+  animation:stampIn .55s cubic-bezier(.2,1.5,.4,1) both;
+}
+.fin-grade b{font-family:'Jua','Pretendard',sans-serif; font-weight:400; font-size:52px; line-height:1; margin-top:-6px;}
+.fin-grade span{position:absolute; bottom:10px; font-size:10px; font-weight:900; letter-spacing:.08em;}
+.fin-grade[data-g="S"]{background:#FFDD00;}
+.fin-grade[data-g="A"]{background:#93E1AB;}
+.fin-grade[data-g="B"]{background:#BEDCF5;}
+.fin-grade[data-g="C"]{background:#FFB5A4;}
+.fin-score{display:flex; flex-direction:column; gap:1px;}
+.fin-score > span{font-size:12px; font-weight:800; color:var(--muted);}
+.fin-score div{display:flex; align-items:baseline; gap:3px; line-height:1;}
+.fin-score b{font-family:'JetBrains Mono','Pretendard',monospace; font-weight:800; font-size:46px; letter-spacing:-.03em;}
+.fin-score i{font-style:normal; font-weight:900; font-size:17px;}
+.fin-new{
+  align-self:center; font-family:'Jua','Pretendard',sans-serif; font-size:14px;
+  background:var(--yellow); border:2.2px solid var(--ink); border-radius:999px; padding:5px 14px 4px;
+  box-shadow:0 2px 0 var(--ink); animation:popIn .35s ease both;
+}
+.round-list{display:flex; flex-direction:column; gap:7px;}
+.round-row{
+  display:flex; align-items:center; gap:8px; background:var(--paper); border:2px solid var(--ink);
+  border-radius:15px; padding:6px 9px; box-shadow:0 2px 0 var(--ink); min-width:0;
+}
+.rr-cup{width:54px; height:52px; flex:0 0 54px;}
+.rr-cup svg{width:100%; height:100%; display:block;}
+.rr-main{flex:1; min-width:0;}
+.rr-name{font-family:'Jua','Pretendard',sans-serif; font-size:15px; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.rr-meta{font-size:11.5px; font-weight:800; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:1px;}
+.rr-grade{
+  width:38px; height:38px; border-radius:50%; border:2.5px solid var(--ink); flex:0 0 38px;
+  display:grid; place-items:center; font-family:'Jua','Pretendard',sans-serif; font-size:20px;
+  box-shadow:0 2px 0 var(--ink); line-height:1;
+}
+.rr-grade[data-g="S"]{background:#FFDD00;}
+.rr-grade[data-g="A"]{background:#93E1AB;}
+.rr-grade[data-g="B"]{background:#BEDCF5;}
+.rr-grade[data-g="C"]{background:#FFB5A4;}
+.fin-best{text-align:center; font-size:12px; font-weight:800; color:var(--muted);}
+.fin-best b{color:var(--ink);}
+.fin-actions{margin-top:auto; display:flex; flex-direction:column; gap:8px; padding-top:4px;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ============================ START ============================ -->
+  <section id="screenStart" class="screen active">
+    <div class="st-top">
+      <span class="badge">2월 매장 교육 · 실전 시뮬레이터</span>
+    </div>
+
+    <div class="hero" aria-hidden="true">
+      <svg class="hero-svg" viewBox="0 0 360 250">
+        <defs>
+          <linearGradient id="hSteel" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#E1E9F0"/><stop offset="1" stop-color="#B4C2D0"/>
+          </linearGradient>
+          <linearGradient id="hCup" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#F1E9D8"/>
+          </linearGradient>
+        </defs>
+        <!-- backdrop -->
+        <circle cx="188" cy="128" r="106" fill="#FFEFA6"/>
+        <circle cx="188" cy="128" r="114" fill="none" stroke="#1A1A1A" stroke-width="3" stroke-dasharray="1 10" stroke-linecap="round" opacity=".32"/>
+        <ellipse cx="196" cy="228" rx="118" ry="12" fill="#1A1A1A" opacity=".10"/>
+
+        <!-- latte cup (left) -->
+        <g>
+          <ellipse cx="74" cy="217" rx="52" ry="10" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="4.2"/>
+          <path d="M 28 150 C 29 186 42 208 58 212 L 90 212 C 106 208 119 186 120 150 Z" fill="url(#hCup)" stroke="#1A1A1A" stroke-width="4.2" stroke-linejoin="round"/>
+          <path d="M 120 162 C 146 160 148 190 116 196" fill="none" stroke="#1A1A1A" stroke-width="11.5" stroke-linecap="round"/>
+          <path d="M 120 162 C 146 160 148 190 116 196" fill="none" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round"/>
+          <ellipse cx="74" cy="150" rx="46" ry="12" fill="#FFF7E8" stroke="#1A1A1A" stroke-width="4.2"/>
+          <ellipse cx="74" cy="151" rx="37" ry="8.5" fill="#B17B47"/>
+          <ellipse cx="74" cy="151" rx="31" ry="6.5" fill="#C08A52"/>
+          <path d="M 74 158 C 69 152 57 150 57 143 C 57 137 66 136 74 143 C 82 136 91 137 91 143 C 91 150 79 152 74 158 Z" fill="#FFFFFF" stroke="#E3D3B0" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M 34 186 Q 74 200 114 186" fill="none" stroke="#FFDD00" stroke-width="7" stroke-linecap="round"/>
+          <path d="M 56 128 C 50 118 62 112 56 100" fill="none" stroke="#C9BBA1" stroke-width="4.5" stroke-linecap="round"/>
+          <path d="M 90 126 C 84 116 96 110 90 98" fill="none" stroke="#C9BBA1" stroke-width="4.5" stroke-linecap="round"/>
+        </g>
+
+        <!-- pitcher (right) -->
+        <g>
+          <path d="M 258 122 C 310 120 316 196 250 206" fill="none" stroke="#1A1A1A" stroke-width="17" stroke-linecap="round"/>
+          <path d="M 258 122 C 310 120 316 196 250 206" fill="none" stroke="#DCE4EC" stroke-width="9" stroke-linecap="round"/>
+          <path d="M 128 96 L 108 82 L 136 112 Z" fill="#E6EDF3" stroke="#1A1A1A" stroke-width="4.2" stroke-linejoin="round"/>
+          <path d="M 128 96 L 140 196 Q 143 218 166 218 L 232 218 Q 255 218 258 196 L 270 96 Z" fill="url(#hSteel)" stroke="#1A1A1A" stroke-width="4.5" stroke-linejoin="round"/>
+          <circle cx="206" cy="164" r="20" fill="#FFDD00" stroke="#1A1A1A" stroke-width="4"/>
+          <path d="M 206 174 C 199 167 192 164 192 157 C 192 151 200 150 206 156 C 212 150 220 151 220 157 C 220 164 213 167 206 174 Z" fill="#FFFDF5" stroke="#1A1A1A" stroke-width="2.6" stroke-linejoin="round"/>
+          <ellipse cx="199" cy="96" rx="72" ry="19" fill="#D5DEE6" stroke="#1A1A1A" stroke-width="4.5"/>
+          <ellipse cx="199" cy="99" rx="60" ry="13" fill="#FFFDF5" stroke="#DCCBA9" stroke-width="2.8"/>
+          <path d="M 148 98 C 142 82 160 70 176 76 C 180 58 210 56 216 74 C 234 66 252 80 250 98 C 242 108 224 110 199 110 C 174 110 156 108 148 98 Z" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="4" stroke-linejoin="round"/>
+          <circle cx="176" cy="88" r="2.4" fill="#EBD9B6"/>
+          <circle cx="200" cy="80" r="2.4" fill="#EBD9B6"/>
+          <circle cx="222" cy="90" r="2.4" fill="#EBD9B6"/>
+        </g>
+
+        <!-- steam wand -->
+        <g>
+          <path d="M 356 20 C 316 18 290 26 272 46 C 258 62 252 76 250 92" fill="none" stroke="#1A1A1A" stroke-width="15" stroke-linecap="round"/>
+          <path d="M 356 20 C 316 18 290 26 272 46 C 258 62 252 76 250 92" fill="none" stroke="#DCE4EC" stroke-width="8" stroke-linecap="round"/>
+          <circle cx="272" cy="46" r="11" fill="#FFDD00" stroke="#1A1A1A" stroke-width="3.5"/>
+          <path d="M 236 96 L 264 96 L 262 79 L 238 79 Z" fill="#FFDD00" stroke="#1A1A1A" stroke-width="3.5" stroke-linejoin="round"/>
+          <rect x="238" y="93" width="24" height="27" rx="7" fill="#C9D4DF" stroke="#1A1A1A" stroke-width="4"/>
+          <ellipse cx="250" cy="121" rx="8" ry="3" fill="#4A5560"/>
+        </g>
+
+        <!-- steam puffs & hearts -->
+        <g>
+          <circle cx="290" cy="108" r="8" fill="#FFFFFF" opacity=".95"/>
+          <circle cx="304" cy="88" r="11" fill="#FFFFFF" opacity=".85"/>
+          <circle cx="290" cy="64" r="7" fill="#FFFFFF" opacity=".75"/>
+          <path d="M 320 122 C 313 114 305 112 305 106 C 305 100 313 100 320 106 C 327 100 335 100 335 106 C 335 112 327 114 320 122 Z" fill="#FF8A73" stroke="#1A1A1A" stroke-width="2.8" stroke-linejoin="round" transform="rotate(12 320 110)"/>
+          <path d="M 336 84 C 331 78 325 76 325 71 C 325 67 331 67 336 71 C 341 67 347 67 347 71 C 347 76 341 78 336 84 Z" fill="#FFDD00" stroke="#1A1A1A" stroke-width="2.8" stroke-linejoin="round" transform="rotate(-10 336 76)"/>
+        </g>
+
+        <!-- sparkles -->
+        <g fill="#FFDD00" stroke="#1A1A1A" stroke-width="2.6" stroke-linejoin="round">
+          <path d="M 40 62 L 45 73 L 56 78 L 45 83 L 40 94 L 35 83 L 24 78 L 35 73 Z"/>
+          <path d="M 150 36 L 153 43 L 160 46 L 153 49 L 150 56 L 147 49 L 140 46 L 147 43 Z"/>
+          <path d="M 108 62 L 110 67 L 115 69 L 110 71 L 108 76 L 106 71 L 101 69 L 106 67 Z" fill="#FFFFFF"/>
+        </g>
+      </svg>
+    </div>
+
+    <div class="st-head">
+      <h1 class="st-title">스팀 <span class="hl">마스터!</span></h1>
+      <p class="st-sub">완벽한 벨벳 폼을 잡아라</p>
+    </div>
+
+    <div class="chips" aria-label="게임 특징">
+      <span class="chip">깊이 조절</span>
+      <span class="chip">60~65℃</span>
+      <span class="chip">리얼 사운드</span>
+    </div>
+
+    <div class="st-actions">
+      <button id="btnStart" class="btn-big" type="button">
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="22" fill="#1A1A1A"/>
+          <path d="M 19 15 L 34 24 L 19 33 Z" fill="#FFDD00" stroke="#FFDD00" stroke-width="3" stroke-linejoin="round"/>
+        </svg>
+        <span class="bt">
+          <b>스팀 시작하기</b>
+          <span>3라운드 · 약 1분</span>
+        </span>
+      </button>
+      <button id="btnHow" class="btn-line" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9.5"/><path d="M 9.6 9.2 C 9.8 7.4 14.2 7.2 14.4 9.4 C 14.6 11.2 12 11.5 12 13.6"/><circle cx="12" cy="16.8" r="0.6" fill="currentColor"/>
+        </svg>
+        조작법 3초 보기
+      </button>
+    </div>
+
+    <div class="st-rounds" aria-label="3라운드 구성">
+      <div class="sr-row"><span class="sr-tag">1R</span><b>기본 카페라떼</b><span class="sr-goal">60~65℃ · 굉음 2회 이하</span></div>
+      <div class="sr-row"><span class="sr-tag">2R</span><b>따뜻한 바닐라라떼</b><span class="sr-goal">65~70℃ · 굉음 2회 이하</span></div>
+      <div class="sr-row"><span class="sr-tag">3R</span><b>조용한 매장 챌린지</b><span class="sr-goal">60~65℃ · 굉음 0회</span></div>
+    </div>
+
+    <div id="startBestWrap"></div>
+
+    <p class="st-foot">
+      일반 바리스타 교육 참고 기준(라떼 약 60~65℃)으로 만든 연습용 시뮬레이터예요.<br>
+      실제 매장 레시피와 다를 수 있어요.
+    </p>
+    <p class="st-note" id="audioNote" hidden>이 환경에서는 소리 재생이 지원되지 않아요.</p>
+  </section>
+
+  <!-- ============================ HOW TO MODAL ============================ -->
+  <div id="modalHow" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="howTitle">
+    <div class="modal-card">
+      <h2 id="howTitle">조작법 3초 요약</h2>
+      <ol class="how-list">
+        <li>
+          <span class="num">1</span>
+          <span><b>피처를 위아래로 드래그</b>(또는 ▲▼ 버튼) — 스팀팁을 우유 표면 살짝 아래, 초록빛 <mark>적정 구간</mark>에 맞춰요. 드래그 아래 = 더 깊게!</span>
+        </li>
+        <li>
+          <span class="num">2</span>
+          <span><b>스팀 밸브 ON</b> — 온도가 라운드 목표(60~65℃ 등)에 닿기 직전에 <mark>스팀 OFF</mark>를 누르면 그 순간 판정!</span>
+        </li>
+        <li>
+          <span class="num">3</span>
+          <span><b>3가지 주의</b> — 너무 얕으면 거친 큰 거품, 너무 깊으면 끼이이익 굉음, 70℃를 넘으면 과열!</span>
+        </li>
+      </ol>
+      <div class="how-zones" aria-hidden="true">
+        <span class="hz1">얕음<br>거친 거품</span>
+        <span class="hz2">적정<br>벨벳 폼</span>
+        <span class="hz3">깊음<br>끼이이익!</span>
+      </div>
+      <button id="btnHowClose" class="btn-big center" type="button" style="min-height:54px;">
+        <span class="bt"><b style="font-size:21px;">확인</b></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ============================ GAME ============================ -->
+  <section id="screenGame" class="screen" data-zone="idle" data-over="0">
+    <div class="hud">
+      <div class="hud-row1">
+        <span class="round-chip" id="roundChip">1R / 3</span>
+        <span class="round-name" id="roundName">기본 카페라떼</span>
+        <button id="btnMute" class="icon-btn" type="button" aria-label="음소거" aria-pressed="false">
+          <svg id="icoVolOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M 4 9.5 L 8 9.5 L 13 5.5 L 13 18.5 L 8 14.5 L 4 14.5 Z" fill="currentColor"/>
+            <path d="M 16 9 C 17.5 10.5 17.5 13.5 16 15"/><path d="M 18.6 6.6 C 21.3 9.3 21.3 14.7 18.6 17.4"/>
+          </svg>
+          <svg id="icoVolOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <path d="M 4 9.5 L 8 9.5 L 13 5.5 L 13 18.5 L 8 14.5 L 4 14.5 Z" fill="currentColor"/>
+            <path d="M 16.5 9.5 L 21.5 14.5 M 21.5 9.5 L 16.5 14.5"/>
+          </svg>
+        </button>
+      </div>
+      <div class="temp-row">
+        <div class="temp-box"><span class="temp-num" id="tempVal">8.0</span><span class="temp-unit">℃</span></div>
+        <span class="temp-tag" id="tempTag">데우는 중</span>
+        <span class="goal-chip" id="goalChip">목표 60~65℃</span>
+      </div>
+      <div class="temp-bar">
+        <div class="tb-wrap" id="tbWrap" role="progressbar" aria-label="우유 온도" aria-valuemin="8" aria-valuemax="88" aria-valuenow="8">
+          <div class="tb-track">
+            <div class="tb-goal" id="tbGoal" style="left:65%; width:6.25%"></div>
+            <div class="tb-over" id="tbOver"></div>
+            <div class="tb-fill" id="tbFill"></div>
+          </div>
+          <div class="tb-mark" id="tbMark"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage" id="stage">
+      <canvas id="scene" role="img" aria-label="스팀 피처와 우유 온도계 시뮬레이션 장면"></canvas>
+      <div class="toast" id="toast" hidden><b id="toastTitle"></b><span id="toastSub"></span></div>
+    </div>
+
+    <div class="status" id="status" role="status" aria-live="polite" data-st="idle">피처를 위아래로 드래그 → 깊이를 맞추고 스팀 밸브를 켜세요</div>
+
+    <div class="stats">
+      <div class="stat">
+        <span class="stat-k">폼</span>
+        <span class="foam-bar" id="foamBar" data-st=""><i id="foamFill"></i></span>
+        <span class="stat-v" id="foamLabel">없음</span>
+      </div>
+      <div class="stat" id="screechStat">
+        <span class="stat-k">굉음</span>
+        <span class="stat-v" id="screechVal">0 / 2회</span>
+      </div>
+    </div>
+
+    <div class="depth-row">
+      <button id="btnShallower" class="depth-btn" type="button" aria-label="더 얕게 빼기"><span class="arr">▲</span> 얕게</button>
+      <div class="depth-hint">피처 위아래로<br>드래그!</div>
+      <button id="btnDeeper" class="depth-btn" type="button" aria-label="더 깊게 담그기"><span class="arr">▼</span> 깊게</button>
+    </div>
+
+    <button id="btnSteam" class="btn-steam" type="button" data-on="0" aria-pressed="false">
+      <span class="valve" aria-hidden="true"></span>
+      <span id="steamLabel">스팀 밸브 ON</span>
+    </button>
+  </section>
+
+  <!-- ============================ ROUND RESULT ============================ -->
+  <section id="screenResult" class="screen">
+    <div class="res-top">
+      <span class="res-badge" id="resBadge">1R 결과</span>
+      <span class="res-roundname" id="resRoundName">기본 카페라떼</span>
+    </div>
+    <div class="res-stage">
+      <div class="res-cup" id="resCup"></div>
+      <div class="grade-stamp" id="resGrade" data-g="S"><b>S</b><span>등급</span></div>
+    </div>
+    <h2 class="res-cupname" id="resCupName">벨벳 하트 라떼아트</h2>
+    <p class="res-sub" id="resSub">벨벳 폼이 예쁘게 완성됐어요!</p>
+    <div class="res-stats">
+      <div class="rs"><span>최종 온도</span><b id="resTemp">62.4℃</b><i id="resTempTag">목표 달성</i></div>
+      <div class="rs"><span>폼 품질</span><b id="resFoam">92%</b><i id="resFoamTag">벨벳!</i></div>
+      <div class="rs"><span>굉음</span><b id="resNoise">0회</b><i id="resNoiseTag">허용 2회 이하</i></div>
+      <div class="rs"><span>라운드 점수</span><b id="resScore">98점</b><i id="resScoreTag">등급 S</i></div>
+    </div>
+    <div class="tipbox"><span class="tip-tag">한 줄 팁</span><p id="resTip"></p></div>
+    <div class="res-actions">
+      <button id="btnNext" class="btn-big center" type="button">
+        <span class="bt"><b id="nextLabel">다음 라운드</b><span id="nextSub">2R · 따뜻한 바닐라라떼</span></span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ============================ FINAL ============================ -->
+  <section id="screenFinal" class="screen">
+    <div class="fin-top"><span class="res-badge">최종 결과</span></div>
+    <div class="fin-hero">
+      <div class="fin-grade" id="finGrade" data-g="S"><b id="finGradeLetter">S</b><span>등급</span></div>
+      <div class="fin-score"><span>3라운드 평균 점수</span><div><b id="finScore">0</b><i>점</i></div></div>
+    </div>
+    <div class="fin-new" id="finNew" hidden>신기록 달성!</div>
+    <div class="round-list" id="finRounds"></div>
+    <div class="fin-best" id="finBest"></div>
+    <div class="tipbox"><span class="tip-tag" id="finTipRound">TIP</span><p id="finTip"></p></div>
+    <div class="fin-actions">
+      <button id="btnRetry" class="btn-big center" type="button">
+        <span class="bt"><b>다시 도전하기</b><span>1라운드부터 새로 시작</span></span>
+      </button>
+      <button id="btnHome" class="btn-line" type="button">처음 화면으로</button>
+    </div>
+    <p class="st-foot" style="margin-top:2px;">일반 바리스타 교육 참고 기준(라떼 약 60~65℃)으로 만든 연습용 시뮬레이터예요.</p>
+  </section>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* =========================================================
+     CONSTANTS
+     ========================================================= */
+  var ROUNDS = [
+    { tag:'1R', name:'기본 카페라떼', goal:[60,65], allowed:2, heat:2.6,
+      desc:'60~65℃ · 벨벳 마이크로폼 · 굉음 2회 이하' },
+    { tag:'2R', name:'따뜻한 바닐라라떼', goal:[65,70], allowed:2, heat:2.6,
+      desc:'65~70℃ · 조금 더 따뜻하게 · 굉음 2회 이하' },
+    { tag:'3R', name:'조용한 매장 챌린지', goal:[60,65], allowed:0, heat:2.6,
+      desc:'60~65℃ · 굉음 0회 유지 도전!' }
+  ];
+  var OVERHEAT = 70;
+  var AUTO_STOP = 80;
+  var T_MIN = 8, T_MAX = 88;
+  var D_SWEET_LO = 30, D_SWEET_HI = 64;
+  var START_TEMP = 8, START_DEPTH = 15;
+  var STORE_KEY = 'steam-master-best-v1';
+  var CW = 360, CH = 390;
+  var TIP_Y0 = 128, TIP_SPAN = 206;
+  var SURF_Y = 178;
+  var RIM_CX = 185, RIM_CY = 170, RIM_RX = 86, RIM_RY = 21;
+
+  var COL = {
+    ink:'#1A1A1A', yellow:'#FFDD00', cream:'#FFFDF5', red:'#D9432C', green:'#2E9E5B'
+  };
+
+  var $ = function(id){ return document.getElementById(id); };
+  function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+  function rnd(i){ var x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+  function tipYFor(d){ return TIP_Y0 + d * 2.06; }
+
+  /* =========================================================
+     AUDIO — pure Web Audio API synthesis (no files)
+     ========================================================= */
+  var audio = (function(){
+    var AC = window.AudioContext || window.webkitAudioContext;
+    var actx = null, master = null, muted = false, built = false, noiseBuf = null;
+    var analyser = null, levelBuf = null;
+    var layers = {};
+    var targets = { sweet:false, shallow:false, screech:false, boil:false };
+    var BASE = { sweet:0.30, shallow:0.27, screech:0.135, boil:0.30 };
+
+    function makeGain(v){ var g = actx.createGain(); g.gain.value = v; return g; }
+    function makeNoise(rate){
+      var s = actx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+      s.playbackRate.value = rate || 1; s.start(); return s;
+    }
+    function makeFilt(type, f, q){
+      var b = actx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = (q == null ? 0.8 : q); return b;
+    }
+
+    function build(){
+      if (built || !actx) return;
+      built = true;
+      master = makeGain(0.85);
+      var comp = actx.createDynamicsCompressor();
+      comp.threshold.value = -16; comp.knee.value = 18; comp.ratio.value = 5; comp.attack.value = 0.006; comp.release.value = 0.18;
+      master.connect(comp); comp.connect(actx.destination);
+      analyser = actx.createAnalyser(); analyser.fftSize = 512;
+      levelBuf = new Float32Array(analyser.fftSize);
+      comp.connect(analyser);
+
+      var len = Math.floor(actx.sampleRate * 2.2);
+      noiseBuf = actx.createBuffer(1, len, actx.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+
+      // --- sweet: soft filtered white-noise hiss "치이이익~"
+      var gSweet = makeGain(0); gSweet.connect(master);
+      (function(){
+        var inner = makeGain(1); inner.connect(gSweet);
+        var n1 = makeNoise(1.0); var bp1 = makeFilt('bandpass', 2900, 0.75);
+        n1.connect(bp1); bp1.connect(inner);
+        var n2 = makeNoise(0.7); var bp2 = makeFilt('bandpass', 1100, 0.9);
+        var g2 = makeGain(0.5); n2.connect(bp2); bp2.connect(g2); g2.connect(inner);
+        var lfo = actx.createOscillator(); lfo.frequency.value = 4.2;
+        var lg = makeGain(0.16); lfo.connect(lg); lg.connect(inner.gain); lfo.start();
+      })();
+      layers.sweet = gSweet;
+
+      // --- shallow: coarse sputter bed
+      var gSh = makeGain(0); gSh.connect(master);
+      (function(){
+        var inner = makeGain(0.78); inner.connect(gSh);
+        var n = makeNoise(0.8); var bp = makeFilt('bandpass', 780, 0.6);
+        n.connect(bp); bp.connect(inner);
+        var lfo = actx.createOscillator(); lfo.type = 'square'; lfo.frequency.value = 11.5;
+        var lg = makeGain(0.30); lfo.connect(lg); lg.connect(inner.gain); lfo.start();
+      })();
+      layers.shallow = gSh;
+
+      // --- deep: nasty resonant screech "끼이이익~!"
+      var gSc = makeGain(0); gSc.connect(master);
+      (function(){
+        var o1 = actx.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = 1750;
+        var o2 = actx.createOscillator(); o2.type = 'square'; o2.frequency.value = 2640;
+        var vib = actx.createOscillator(); vib.frequency.value = 7.2;
+        var vg = makeGain(85); vib.connect(vg); vg.connect(o1.frequency); vg.connect(o2.frequency); vib.start();
+        var mix = makeGain(0.42); o1.connect(mix); o2.connect(mix);
+        var hp = makeFilt('highpass', 1100, 0.7); var bp = makeFilt('bandpass', 2200, 1.4);
+        mix.connect(hp); hp.connect(bp); bp.connect(gSc);
+        var n = makeNoise(1.2); var bpn = makeFilt('bandpass', 2500, 2.0);
+        var gn = makeGain(0.6); n.connect(bpn); bpn.connect(gn); gn.connect(gSc);
+        o1.start(); o2.start();
+      })();
+      layers.screech = gSc;
+
+      // --- overheat: low rumble + bubbling bed
+      var gBo = makeGain(0); gBo.connect(master);
+      (function(){
+        var n = makeNoise(0.45); var lp = makeFilt('lowpass', 420, 0.7);
+        n.connect(lp); lp.connect(gBo);
+        var rum = actx.createOscillator(); rum.frequency.value = 58;
+        var rg = makeGain(0.55); rum.connect(rg); rg.connect(gBo); rum.start();
+      })();
+      layers.boil = gBo;
+    }
+
+    var api = {
+      get available(){ return !!AC; },
+      get muted(){ return muted; },
+      init: function(){
+        if (!AC || actx) return;
+        try { actx = new AC(); build(); } catch (e) { actx = null; }
+      },
+      resume: function(){
+        if (actx && actx.state === 'suspended') { try { actx.resume(); } catch (e) {} }
+      },
+      setMuted: function(m){
+        muted = !!m;
+        if (master && actx) master.gain.setTargetAtTime(muted ? 0 : 0.85, actx.currentTime, 0.03);
+      },
+      setLayers: function(o){
+        targets.sweet = !!(o && o.sweet);
+        targets.shallow = !!(o && o.shallow);
+        targets.screech = !!(o && o.screech);
+        targets.boil = !!(o && o.boil);
+        if (!actx) return;
+        var t = actx.currentTime;
+        for (var k in BASE){
+          if (layers[k]) layers[k].gain.setTargetAtTime(targets[k] ? BASE[k] : 0, t, 0.05);
+        }
+      },
+      tone: function(freq, dur, vol, type, endFreq){
+        if (!actx || muted) return;
+        try {
+          var t = actx.currentTime;
+          var o = actx.createOscillator(); var g = actx.createGain();
+          o.type = type || 'sine';
+          o.frequency.setValueAtTime(freq, t);
+          if (endFreq) o.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), t + dur);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(vol, t + 0.008);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          o.connect(g); g.connect(master);
+          o.start(t); o.stop(t + dur + 0.04);
+        } catch (e) {}
+      },
+      sputter: function(){
+        if (!actx || muted || !noiseBuf) return;
+        try {
+          var t = actx.currentTime;
+          var src = actx.createBufferSource(); src.buffer = noiseBuf;
+          src.playbackRate.value = 0.85 + Math.random() * 0.5;
+          var bp = actx.createBiquadFilter(); bp.type = 'bandpass';
+          bp.frequency.value = 650 + Math.random() * 600; bp.Q.value = 1.1;
+          var g = actx.createGain();
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(0.15, t + 0.004);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+          src.connect(bp); bp.connect(g); g.connect(master);
+          src.start(t, Math.random() * 1.4); src.stop(t + 0.09);
+        } catch (e) {}
+      },
+      bubble: function(){ api.tone(250 + Math.random() * 270, 0.045, 0.10, 'sine', 180); },
+      ding: function(){
+        api.tone(880, 0.09, 0.10, 'triangle');
+        setTimeout(function(){ api.tone(1320, 0.12, 0.09, 'triangle'); }, 70);
+      },
+      roundStart: function(){
+        api.tone(660, 0.12, 0.12, 'triangle');
+        setTimeout(function(){ api.tone(990, 0.16, 0.12, 'triangle'); }, 110);
+      },
+      screechAccent: function(){ api.tone(2100, 0.16, 0.07, 'sawtooth', 1500); },
+      fanfare: function(kind){
+        var notes = kind === 'S' ? [523.25, 659.25, 783.99, 1046.5] : [523.25, 659.25, 783.99];
+        notes.forEach(function(f, i){
+          setTimeout(function(){ api.tone(f, 0.22, 0.15, 'triangle'); }, i * 95);
+        });
+        if (kind === 'S') setTimeout(function(){ api.tone(1568, 0.5, 0.09, 'triangle'); }, 380);
+      },
+      failTone: function(){
+        if (!actx || muted) return;
+        try {
+          var t = actx.currentTime;
+          var o = actx.createOscillator(); var g = actx.createGain();
+          o.type = 'sawtooth';
+          o.frequency.setValueAtTime(520, t);
+          o.frequency.exponentialRampToValueAtTime(170, t + 0.5);
+          var lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1300;
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(0.13, t + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.56);
+          o.connect(lp); lp.connect(g); g.connect(master);
+          o.start(t); o.stop(t + 0.62);
+        } catch (e) {}
+      },
+      info: function(){
+        var level = 0, peak = 0;
+        if (analyser && levelBuf && actx && actx.state === 'running'){
+          try {
+            analyser.getFloatTimeDomainData(levelBuf);
+            var sum = 0;
+            for (var i = 0; i < levelBuf.length; i++){
+              var v = levelBuf[i]; sum += v * v;
+              if (Math.abs(v) > peak) peak = Math.abs(v);
+            }
+            level = Math.sqrt(sum / levelBuf.length);
+          } catch (e) {}
+        }
+        return {
+          supported: !!AC,
+          state: actx ? actx.state : 'none',
+          muted: muted,
+          level: Math.round(level * 10000) / 10000,
+          peak: Math.round(peak * 10000) / 10000,
+          layers: { sweet: targets.sweet, shallow: targets.shallow, screech: targets.screech, boil: targets.boil }
+        };
+      }
+    };
+    return api;
+  })();
+
+  /* =========================================================
+     STATE
+     ========================================================= */
+  var state = {
+    screen: 'start',
+    round: 0,
+    temp: START_TEMP,
+    depth: START_DEPTH,
+    steamOn: false,
+    microfoam: 0,
+    bigBubbles: 0,
+    burn: 0,
+    screech: 0,
+    deepHold: 0,
+    elapsed: 0,
+    lastScreechAt: -99,
+    muted: false,
+    results: []
+  };
+
+  var parts = [];
+  var puffAcc = 0, dropAcc = 0, sparkAcc = 0, ringAcc = 0, boilFxAcc = 0;
+  var shAcc = 0, boilSndAcc = 0;
+  var lastTs = 0;
+  var rafId = 0;
+  var toastTimer = 0;
+  var lastLayerSig = '';
+  var lastStatusKey = '';
+
+  /* =========================================================
+     DOM
+     ========================================================= */
+  var elStart = $('screenStart'), elGame = $('screenGame'), elResult = $('screenResult'), elFinal = $('screenFinal');
+  var canvas = $('scene'), ctx = canvas.getContext('2d');
+  var elRoundChip = $('roundChip'), elRoundName = $('roundName'), elGoalChip = $('goalChip');
+  var elTempVal = $('tempVal'), elTempTag = $('tempTag'), elTbFill = $('tbFill'), elTbMark = $('tbMark'), elTbWrap = $('tbWrap');
+  var elTbGoal = $('tbGoal'), elTbOver = $('tbOver');
+  var elStatus = $('status'), elToast = $('toast'), elToastTitle = $('toastTitle'), elToastSub = $('toastSub');
+  var elFoamFill = $('foamFill'), elFoamBar = $('foamBar'), elFoamLabel = $('foamLabel');
+  var elScreechVal = $('screechVal'), elScreechStat = $('screechStat');
+  var elSteamBtn = $('btnSteam'), elSteamLabel = $('steamLabel');
+  var elBtnMute = $('btnMute'), icoVolOn = $('icoVolOn'), icoVolOff = $('icoVolOff');
+  var elBtnDeeper = $('btnDeeper'), elBtnShallower = $('btnShallower');
+  var elModalHow = $('modalHow');
+
+  var elResBadge = $('resBadge'), elResRoundName = $('resRoundName'), elResCup = $('resCup'), elResGrade = $('resGrade');
+  var elResCupName = $('resCupName'), elResSub = $('resSub');
+  var elResTemp = $('resTemp'), elResTempTag = $('resTempTag');
+  var elResFoam = $('resFoam'), elResFoamTag = $('resFoamTag');
+  var elResNoise = $('resNoise'), elResNoiseTag = $('resNoiseTag');
+  var elResScore = $('resScore'), elResScoreTag = $('resScoreTag');
+  var elResTip = $('resTip'), elNextLabel = $('nextLabel'), elNextSub = $('nextSub');
+
+  var elFinGrade = $('finGrade'), elFinGradeLetter = $('finGradeLetter'), elFinScore = $('finScore');
+  var elFinNew = $('finNew'), elFinRounds = $('finRounds'), elFinBest = $('finBest');
+  var elFinTip = $('finTip'), elFinTipRound = $('finTipRound');
+  var elStartBestWrap = $('startBestWrap'), elAudioNote = $('audioNote');
+
+  var hudCache = {};
+  function setText(el, key, txt){
+    if (hudCache[key] !== txt){ hudCache[key] = txt; el.textContent = txt; }
+  }
+
+  /* =========================================================
+     SCREEN NAVIGATION
+     ========================================================= */
+  function showScreen(name){
+    state.screen = name;
+    [elStart, elGame, elResult, elFinal].forEach(function(el){ el.classList.remove('active'); });
+    var target = name === 'start' ? elStart : name === 'game' ? elGame : name === 'result' ? elResult : elFinal;
+    target.classList.add('active');
+    window.scrollTo(0, 0);
+    if (name === 'game'){ requestAnimationFrame(function(){ fitCanvas(); }); }
+  }
+
+  function ensureAudio(){
+    audio.init();
+    audio.resume();
+  }
+
+  /* =========================================================
+     GAME FLOW
+     ========================================================= */
+  function currentZone(){
+    if (state.depth < D_SWEET_LO) return 'shallow';
+    if (state.depth > D_SWEET_HI) return 'deep';
+    return 'sweet';
+  }
+
+  function showToast(title, sub){
+    elToastTitle.textContent = title;
+    elToastSub.textContent = sub;
+    elToast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ elToast.hidden = true; }, 2000);
+  }
+
+  function resetRoundState(){
+    state.temp = START_TEMP;
+    state.depth = START_DEPTH;
+    state.steamOn = false;
+    state.microfoam = 0;
+    state.bigBubbles = 0;
+    state.burn = 0;
+    state.screech = 0;
+    state.deepHold = 0;
+    state.elapsed = 0;
+    state.lastScreechAt = -99;
+    parts = [];
+    puffAcc = dropAcc = sparkAcc = ringAcc = boilFxAcc = 0;
+    shAcc = 0; boilSndAcc = 0;
+    lastLayerSig = ''; lastStatusKey = '';
+    audio.setLayers({});
+    lastTs = 0;
+    hudCache = {};
+    updateHud(true);
+  }
+
+  function startRound(i){
+    state.round = i;
+    resetRoundState();
+    var r = ROUNDS[i];
+    elRoundChip.textContent = r.tag + ' / 3';
+    elRoundName.textContent = r.name;
+    elGoalChip.textContent = '목표 ' + r.goal[0] + '~' + r.goal[1] + '℃';
+    var lo = (r.goal[0] - T_MIN) / (T_MAX - T_MIN) * 100;
+    var hi = (r.goal[1] - T_MIN) / (T_MAX - T_MIN) * 100;
+    elTbGoal.style.left = lo + '%';
+    elTbGoal.style.width = (hi - lo) + '%';
+    showToast(r.tag + ' · ' + r.name, r.desc);
+    audio.roundStart();
+    fitCanvas();
+  }
+
+  function startGame(){
+    ensureAudio();
+    state.results = [];
+    showScreen('game');
+    startRound(0);
+  }
+
+  function setDepth(v){
+    if (state.screen !== 'game') return;
+    v = clamp(v, 0, 100);
+    if (Math.abs(v - state.depth) < 0.01) return;
+    state.depth = v;
+    updateHud();
+  }
+
+  function toggleSteam(){
+    if (state.screen !== 'game') return;
+    ensureAudio();
+    if (!state.steamOn){
+      state.steamOn = true;
+      state.lastScreechAt = -99;
+      audio.ding();
+      updateHud();
+    } else {
+      judge(false);
+    }
+  }
+
+  /* ---------- evaluation ---------- */
+  function evaluate(r, auto){
+    var T = state.temp;
+    var micro = state.microfoam, big = state.bigBubbles, burn = state.burn;
+    var lo = r.goal[0], hi = r.goal[1];
+    var sc = state.screech;
+    var over = T > OVERHEAT + 0.001;
+    var under = T < lo - 0.001;
+    var inRange = !over && !under;
+    var foamScore = clamp(micro - big, 0, 100);
+
+    var cup, cupName, subtitle;
+    if (over){ cup = 'burnt'; cupName = '과열 분리 우유'; subtitle = '70℃를 넘어 우유가 탔어요…'; }
+    else if (under){ cup = 'lukewarm'; cupName = '미지근한 우유'; subtitle = '목표 ' + lo + '~' + hi + '℃에 못 미쳤어요'; }
+    else if (big >= 35){ cup = 'coarse'; cupName = '거친 큰 거품 카푸치노'; subtitle = '공기가 너무 많이 들어갔어요'; }
+    else if (micro < 45){ cup = 'flat'; cupName = '거품 없는 맹우유'; subtitle = '벨벳 폼이 만들어지지 않았어요'; }
+    else { cup = 'latte'; cupName = '벨벳 하트 라떼아트'; subtitle = '벨벳 폼이 예쁘게 완성됐어요!'; }
+    if (auto && over){ subtitle = '80℃까지 올라 우유가 완전히 탔어요…'; }
+
+    // scores
+    var tempScore;
+    if (inRange) tempScore = 40;
+    else if (T < lo) tempScore = Math.max(0, 40 - 5 * (lo - T));
+    else tempScore = Math.max(0, 40 - 7 * (T - hi));
+
+    var foamPts = 30 * foamScore / 100;
+    var noisePass = sc <= r.allowed;
+    var quietPts;
+    if (noisePass) quietPts = Math.max(0, 30 - sc * 3);
+    else quietPts = Math.max(0, 30 - r.allowed * 3 - (sc - r.allowed) * 14);
+
+    var raw = clamp(tempScore + foamPts + quietPts, 0, 100);
+    var grade = raw >= 92 ? 'S' : raw >= 76 ? 'A' : raw >= 55 ? 'B' : 'C';
+    var ORDER = { C:0, B:1, A:2, S:3 };
+    function capGrade(g){ if (ORDER[g] < ORDER[grade]) grade = g; }
+    if (over || under) capGrade('C');
+    if (cup === 'coarse' || cup === 'flat') capGrade('B');
+    if (!noisePass) capGrade('B');
+    if (r.allowed === 0 && sc > 0) capGrade('B');
+
+    var score = raw;
+    if (grade === 'C') score = Math.min(score, 52);
+    else if (grade === 'B') score = Math.min(score, 74);
+    else if (grade === 'A') score = Math.min(score, 91);
+    score = Math.round(score);
+
+    // one-line tip
+    var tip;
+    if (over){
+      tip = (hi < OVERHEAT)
+        ? '70℃를 넘으면 우유가 타며 분리돼요. 목표 온도에 닿기 직전 미리 밸브를 끄는 게 포인트!'
+        : '65~70℃ 구간은 좁아요. 68℃ 부근에서 미리 밸브를 끄면 딱 좋아요!';
+    } else if (under){
+      tip = '온도가 낮으면 단맛이 덜 나요. 목표 하한까지는 충분히 데워 주세요.';
+    } else if (cup === 'coarse'){
+      tip = '스팀팁이 너무 얕았어요. \'치이익\' 소리가 나는 표면 살짝 아래(초록 적정 구간)를 유지해 보세요.';
+    } else if (cup === 'flat'){
+      tip = '거품이 없어요. 스팀팁을 표면 살짝 아래에 두고 부드럽게 롤링해야 미세 거품이 생겨요.';
+    } else if (!noisePass){
+      tip = '끼이이익 굉음은 스팀팁이 너무 깊을 때 나요. 초록 적정 구간을 벗어나지 마세요.';
+    } else if (grade === 'S'){
+      tip = (r.allowed === 0)
+        ? '완벽해요! 조용하고 부드러운 롤링으로 벨벳 폼이 살아났어요.'
+        : '완벽해요! 이 감각 그대로 다음 라운드도 도전해 보세요.';
+    } else if (grade === 'A'){
+      tip = '거의 다 왔어요! 온도와 폼을 조금만 더 정교하게 맞춰 보세요.';
+    } else {
+      tip = '스팀팁 깊이를 초록 적정 구간에 두고, 목표 온도 직전에 밸브를 끄는 연습을 해 보세요.';
+    }
+
+    return {
+      round: state.round, roundTag: r.tag, roundName: r.name,
+      cup: cup, cupName: cupName, subtitle: subtitle,
+      temp: T, lo: lo, hi: hi, inRange: inRange, over: over, under: under,
+      microfoam: micro, bigBubbles: big, foamScore: foamScore, burn: burn,
+      screech: sc, allowed: r.allowed, noisePass: noisePass,
+      score: score, rawScore: raw, grade: grade, tip: tip, auto: !!auto
+    };
+  }
+
+  function judge(auto){
+    if (state.screen !== 'game') return;
+    if (!state.steamOn && !auto) return;
+    state.steamOn = false;
+    audio.setLayers({});
+    lastLayerSig = '';
+    var r = ROUNDS[state.round];
+    var res = evaluate(r, auto);
+    state.results[state.round] = res;
+    if (res.grade === 'S' || res.grade === 'A') audio.fanfare(res.grade);
+    else audio.failTone();
+    showResultScreen(res);
+  }
+
+  /* =========================================================
+     RESULT / FINAL SCREENS
+     ========================================================= */
+  function showResultScreen(res){
+    showScreen('result');
+    elResBadge.textContent = res.roundTag + ' 결과';
+    elResRoundName.textContent = res.roundName;
+    elResCup.innerHTML = cupSVG(res.cup);
+    // re-trigger stamp animation
+    var stamp = elResGrade;
+    stamp.style.animation = 'none';
+    stamp.offsetHeight;
+    stamp.style.animation = '';
+    stamp.dataset.g = res.grade;
+    stamp.querySelector('b').textContent = res.grade;
+    elResCupName.textContent = res.cupName;
+    elResSub.textContent = res.subtitle;
+
+    elResTemp.textContent = res.temp.toFixed(1) + '℃';
+    var ttag, tcls;
+    if (res.over){ ttag = '70℃ 초과! 과열'; tcls = 'bad'; }
+    else if (res.under){ ttag = '목표 ' + res.lo + '℃보다 ' + (res.lo - res.temp).toFixed(1) + '℃ 낮음'; tcls = 'bad'; }
+    else { ttag = '목표 ' + res.lo + '~' + res.hi + '℃ 달성!'; tcls = 'ok'; }
+    elResTempTag.textContent = ttag; elResTempTag.className = tcls;
+
+    elResFoam.textContent = Math.round(res.foamScore) + '%';
+    var ftag = res.cup === 'latte' ? '벨벳 마이크로폼!' : res.cup === 'coarse' ? '거친 큰 거품' : res.cup === 'flat' ? '거품 부족' : '폼 형성 실패';
+    elResFoamTag.textContent = ftag;
+    elResFoamTag.className = res.cup === 'latte' ? 'ok' : 'bad';
+
+    elResNoise.textContent = res.screech + '회';
+    elResNoiseTag.textContent = res.noisePass
+      ? (res.allowed === 0 ? '굉음 0회 유지!' : '허용 ' + res.allowed + '회 이하 달성')
+      : '허용 ' + res.allowed + '회 초과!';
+    elResNoiseTag.className = res.noisePass ? 'ok' : 'bad';
+
+    elResScore.textContent = res.score + '점';
+    elResScoreTag.textContent = '등급 ' + res.grade;
+    elResTip.textContent = res.tip;
+
+    if (state.round < 2){
+      var nr = ROUNDS[state.round + 1];
+      elNextLabel.textContent = '다음 라운드 (' + nr.tag + ')';
+      elNextSub.textContent = nr.name + ' · ' + nr.desc;
+    } else {
+      elNextLabel.textContent = '최종 결과 보기';
+      elNextSub.textContent = '3라운드 점수 합산 · 최고 기록 저장';
+    }
+  }
+
+  function dateLabel(){
+    var d = new Date();
+    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
+  }
+  function loadBest(){
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      if (o && typeof o.score === 'number' && typeof o.grade === 'string') return o;
+    } catch (e) {}
+    return null;
+  }
+  function saveBest(o){
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(o)); } catch (e) {}
+  }
+
+  function showFinalScreen(){
+    showScreen('final');
+    var results = state.results;
+    var avg = Math.round(results.reduce(function(s, r){ return s + r.score; }, 0) / results.length);
+    var fg = avg >= 90 ? 'S' : avg >= 75 ? 'A' : avg >= 55 ? 'B' : 'C';
+
+    var prev = loadBest();
+    var isNew = !prev || avg > prev.score;
+    var best = prev;
+    if (isNew){
+      best = { score: avg, grade: fg, date: dateLabel(),
+        rounds: results.map(function(r){ return { cup: r.cup, grade: r.grade, score: r.score, temp: Math.round(r.temp * 10) / 10 }; }) };
+      saveBest(best);
+    }
+
+    var fgEl = elFinGrade;
+    fgEl.style.animation = 'none'; fgEl.offsetHeight; fgEl.style.animation = '';
+    fgEl.dataset.g = fg;
+    elFinGradeLetter.textContent = fg;
+    elFinScore.textContent = String(avg);
+    elFinNew.hidden = !isNew;
+
+    elFinRounds.innerHTML = results.map(function(res, i){
+      var meta = res.temp.toFixed(1) + '℃ · ' + res.cupName + ' · ' + res.score + '점';
+      return '<div class="round-row">' +
+        '<div class="rr-cup">' + cupSVG(res.cup) + '</div>' +
+        '<div class="rr-main"><div class="rr-name">' + res.roundTag + ' · ' + res.roundName + '</div>' +
+        '<div class="rr-meta">' + meta + '</div></div>' +
+        '<div class="rr-grade" data-g="' + res.grade + '">' + res.grade + '</div>' +
+        '</div>';
+    }).join('');
+
+    elFinBest.innerHTML = '최고 기록 <b>' + best.score + '점 · ' + best.grade + '등급</b> (' + best.date + ')';
+
+    var worst = 0;
+    for (var i = 1; i < results.length; i++) if (results[i].score < results[worst].score) worst = i;
+    elFinTipRound.textContent = ROUNDS[worst].tag + ' 팁';
+    elFinTip.textContent = results[worst].tip;
+
+    if (isNew && (fg === 'S' || fg === 'A')) audio.fanfare('S');
+  }
+
+  function renderStartBest(){
+    var best = loadBest();
+    if (best){
+      elStartBestWrap.innerHTML = '<div style="text-align:center;"><span class="st-best">최고 기록 <b>' + best.score + '점 · ' + best.grade + '등급</b> (' + best.date + ')</span></div>';
+    } else {
+      elStartBestWrap.innerHTML = '';
+    }
+  }
+
+  /* =========================================================
+     HUD UPDATE
+     ========================================================= */
+  function syncAudio(zone, over){
+    var on = state.steamOn;
+    var o = {
+      sweet: on && zone === 'sweet' && !over,
+      shallow: on && zone === 'shallow',
+      screech: on && zone === 'deep',
+      boil: on && over
+    };
+    var sig = (o.sweet ? '1' : '0') + (o.shallow ? '1' : '0') + (o.screech ? '1' : '0') + (o.boil ? '1' : '0');
+    if (sig !== lastLayerSig){
+      lastLayerSig = sig;
+      audio.setLayers(o);
+    }
+  }
+
+  function updateHud(force){
+    var st = state;
+    var r = ROUNDS[st.round];
+    var zone = st.steamOn ? currentZone() : 'idle';
+    var over = st.steamOn && st.temp > OVERHEAT;
+
+    // temp
+    var tempTxt = st.temp.toFixed(1);
+    setText(elTempVal, 'temp', tempTxt);
+    var pct = clamp((st.temp - T_MIN) / (T_MAX - T_MIN) * 100, 0, 100);
+    elTbFill.style.width = pct + '%';
+    elTbFill.style.background = over ? '#EF6347' : (inTempRange(st.temp, r) ? '#3FB36B' : (st.temp > r.goal[1] ? '#FF9F43' : '#FFD84D'));
+    elTbMark.style.left = pct + '%';
+    elTbWrap.setAttribute('aria-valuenow', tempTxt);
+
+    var tagTxt, tagCls;
+    if (over){ tagTxt = '과열!'; tagCls = 'hot'; }
+    else if (st.temp >= r.goal[0] && st.temp <= r.goal[1]){ tagTxt = '적정 온도!'; tagCls = 'ok'; }
+    else if (st.temp > r.goal[1]){ tagTxt = '목표 초과!'; tagCls = 'mid'; }
+    else { tagTxt = '데우는 중'; tagCls = ''; }
+    if (hudCache.tmpTag !== tagTxt){ hudCache.tmpTag = tagTxt; elTempTag.textContent = tagTxt; }
+    if (hudCache.tmpCls !== tagCls){ hudCache.tmpCls = tagCls; elTempTag.className = 'temp-tag' + (tagCls ? ' ' + tagCls : ''); }
+
+    // dataset
+    if (elGame.dataset.zone !== zone) elGame.dataset.zone = zone;
+    if (elGame.dataset.over !== (over ? '1' : '0')) elGame.dataset.over = over ? '1' : '0';
+
+    // status message
+    var stTxt, stKey;
+    if (!st.steamOn){ stTxt = '피처를 위아래로 드래그 → 깊이를 맞추고 스팀 밸브를 켜세요'; stKey = 'idle'; }
+    else if (over && zone === 'deep'){ stTxt = '끼이이익~! 게다가 과열! 우유가 타며 분리돼요'; stKey = 'over'; }
+    else if (over){ stTxt = '과열! 우유가 타며 분리돼요'; stKey = 'over'; }
+    else if (zone === 'deep'){ stTxt = '끼이이익~! 굉음 발생! 피처가 울려요'; stKey = 'deep'; }
+    else if (zone === 'shallow'){ stTxt = '거친 거품 주의! 공기 너무 많이 들어감'; stKey = 'shallow'; }
+    else { stTxt = '치이이익~ 벨벳 마이크로폼 형성 중!'; stKey = 'sweet'; }
+    setText(elStatus, 'status', stTxt);
+    if (lastStatusKey !== stKey){
+      lastStatusKey = stKey;
+      elStatus.dataset.st = stKey;
+    }
+
+    // foam stats
+    var foamScore = clamp(st.microfoam - st.bigBubbles, 0, 100);
+    var foamLbl, foamCls;
+    if (st.bigBubbles >= 35){ foamLbl = '거침'; foamCls = 'coarse'; }
+    else if (foamScore >= 70){ foamLbl = '벨벳!'; foamCls = 'velvet'; }
+    else if (st.microfoam >= 28){ foamLbl = '형성 중'; foamCls = ''; }
+    else { foamLbl = '없음'; foamCls = ''; }
+    setText(elFoamLabel, 'foamLbl', foamLbl);
+    elFoamFill.style.width = foamScore + '%';
+    if (elFoamBar.dataset.st !== foamCls) elFoamBar.dataset.st = foamCls;
+
+    // screech stat
+    var scTxt = r.allowed === 0 ? (st.screech + ' / 0회') : (st.screech + ' / ' + r.allowed + '회');
+    setText(elScreechVal, 'screech', scTxt);
+    var scWarn = st.screech > r.allowed;
+    if (hudCache.scWarn !== scWarn){ hudCache.scWarn = scWarn; elScreechStat.classList.toggle('warn', scWarn); }
+
+    // steam button
+    var on = st.steamOn;
+    if (hudCache.steamOn !== on){
+      hudCache.steamOn = on;
+      elSteamBtn.dataset.on = on ? '1' : '0';
+      elSteamBtn.classList.toggle('on', on);
+      elSteamBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      elSteamLabel.textContent = on ? '스팀 밸브 OFF · 판정!' : '스팀 밸브 ON';
+    }
+
+    syncAudio(zone, over);
+    if (force) { /* nothing else */ }
+  }
+
+  function inTempRange(t, r){ return t >= r.goal[0] && t <= r.goal[1]; }
+
+  /* =========================================================
+     UPDATE LOOP
+     ========================================================= */
+  function update(dt, now){
+    var st = state;
+    var r = ROUNDS[st.round];
+    if (st.steamOn){
+      st.elapsed += dt;
+      var zone = currentZone();
+      var over = st.temp > OVERHEAT;
+
+      if (zone === 'shallow'){
+        st.bigBubbles = Math.min(100, st.bigBubbles + 19 * dt);
+        st.microfoam = Math.min(100, st.microfoam + 2.5 * dt);
+        st.temp += r.heat * 0.86 * dt;
+        shAcc += dt;
+        if (shAcc > 0.10){ shAcc = 0; audio.sputter(); }
+      } else if (zone === 'sweet'){
+        if (over) st.microfoam = Math.max(0, st.microfoam - 8 * dt);
+        else st.microfoam = Math.min(100, st.microfoam + 6.5 * dt);
+        st.temp += r.heat * dt;
+      } else {
+        st.deepHold += dt;
+        st.temp += r.heat * 1.18 * dt;
+        st.microfoam = Math.max(0, st.microfoam - 1.5 * dt);
+        if (now - st.lastScreechAt > 0.9){
+          st.screech += 1;
+          st.lastScreechAt = now;
+          audio.screechAccent();
+        }
+      }
+
+      if (over) st.burn = Math.min(100, st.burn + 9 * dt);
+      st.temp = Math.min(st.temp, 96);
+
+      if (over){
+        boilSndAcc += dt;
+        if (boilSndAcc > 0.075){ boilSndAcc = 0; audio.bubble(); }
+      }
+      spawnFx(dt, now, zone, over);
+      updateParts(dt);
+
+      if (st.temp >= AUTO_STOP){ updateHud(); judge(true); return; }
+    } else {
+      updateParts(dt);
+    }
+    updateHud();
+  }
+
+  function loop(ts){
+    rafId = requestAnimationFrame(loop);
+    if (state.screen !== 'game'){ lastTs = ts; return; }
+    var now = ts / 1000;
+    var dt = lastTs ? Math.min(0.05, now - lastTs / 1000) : 0.016;
+    if (dt < 0) dt = 0.016;
+    lastTs = ts;
+    update(dt, now);
+    if (state.screen === 'game') drawScene(now);
+  }
+
+  /* =========================================================
+     PARTICLES
+     ========================================================= */
+  function spawnPuff(over){
+    var x = 185 + (Math.random() - 0.5) * 68;
+    parts.push({ k:'puff', x: x, y: 168 + Math.random() * 6,
+      vx: -6 + Math.random() * 14, vy: -(34 + Math.random() * 40),
+      life: 0, max: 0.8 + Math.random() * 0.6, size: 5 + Math.random() * 9,
+      col: over ? '#E6C2B5' : '#FFFFFF' });
+  }
+  function spawnDrop(){
+    parts.push({ k:'drop', x: 185 + (Math.random() - 0.5) * 110, y: 170 + (Math.random() - 0.5) * 8,
+      vx: (Math.random() - 0.5) * 130, vy: -(70 + Math.random() * 110),
+      life: 0, max: 0.55, size: 2 + Math.random() * 2.6, col: '#FFFFFF' });
+  }
+  function spawnFx(dt, now, zone, over){
+    var mult = over ? 30 : zone === 'shallow' ? 22 : zone === 'sweet' ? 20 : 16;
+    puffAcc += dt * mult;
+    while (puffAcc >= 1){ puffAcc -= 1; spawnPuff(over); }
+    if (zone === 'shallow' && !over){
+      dropAcc += dt * 16;
+      while (dropAcc >= 1){ dropAcc -= 1; spawnDrop(); }
+      ringAcc += dt * 5;
+      while (ringAcc >= 1){
+        ringAcc -= 1;
+        parts.push({ k:'ring', x: 185 + (Math.random() - 0.5) * 130, y: 172 + (Math.random() - 0.5) * 10,
+          vx:0, vy:0, life: 0, max: 0.45, size: 5 + Math.random() * 4, col: '#E0C28A' });
+      }
+    }
+    if (zone === 'sweet' && !over){
+      sparkAcc += dt * 5.5;
+      while (sparkAcc >= 1){
+        sparkAcc -= 1;
+        parts.push({ k:'spark', x: 105 + Math.random() * 160, y: 116 + Math.random() * 118,
+          vx:0, vy:-10, life: 0, max: 0.7, size: 4 + Math.random() * 4, col: '#FFD23F' });
+      }
+    }
+    if (over){
+      boilFxAcc += dt * 18;
+      while (boilFxAcc >= 1){
+        boilFxAcc -= 1;
+        parts.push({ k:'boil', x: 185 + (Math.random() - 0.5) * 120, y: 174 + (Math.random() - 0.5) * 10,
+          vx:0, vy: -(14 + Math.random() * 22), life: 0, max: 0.4, size: 3 + Math.random() * 4.5, col: '#D9913B' });
+      }
+    }
+    if (parts.length > 190) parts.splice(0, parts.length - 190);
+  }
+  function updateParts(dt){
+    for (var i = parts.length - 1; i >= 0; i--){
+      var p = parts[i];
+      p.life += dt;
+      if (p.life >= p.max){ parts.splice(i, 1); continue; }
+      if (p.k === 'puff'){ p.x += p.vx * dt; p.y += p.vy * dt; p.vy *= 0.985; p.vx -= 6 * dt; p.size += 14 * dt; }
+      else if (p.k === 'drop'){ p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 420 * dt; }
+      else if (p.k === 'spark'){ p.y += p.vy * dt; }
+      else if (p.k === 'boil'){ p.y += p.vy * dt; }
+    }
+  }
+  function drawParts(c){
+    for (var i = 0; i < parts.length; i++){
+      var p = parts[i];
+      var a = 1 - p.life / p.max;
+      if (p.k === 'puff'){
+        c.globalAlpha = a * 0.72;
+        c.fillStyle = p.col;
+        c.beginPath(); c.arc(p.x, p.y, p.size, 0, Math.PI * 2); c.fill();
+        c.globalAlpha = 1;
+      } else if (p.k === 'drop'){
+        c.globalAlpha = Math.min(1, a * 1.6);
+        c.fillStyle = p.col; c.strokeStyle = '#1A1A1A'; c.lineWidth = 1.6;
+        c.beginPath(); c.arc(p.x, p.y, p.size, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.globalAlpha = 1;
+      } else if (p.k === 'spark'){
+        c.globalAlpha = a;
+        c.fillStyle = p.col; c.strokeStyle = '#1A1A1A'; c.lineWidth = 1.6;
+        starPath(c, p.x, p.y, p.size * (0.7 + a * 0.5), p.size * 0.32);
+        c.fill(); c.stroke();
+        c.globalAlpha = 1;
+      } else if (p.k === 'ring'){
+        c.globalAlpha = a * 0.9;
+        c.strokeStyle = p.col; c.lineWidth = 2.2;
+        c.beginPath(); c.arc(p.x, p.y, p.size + (1 - a) * 16, 0, Math.PI * 2); c.stroke();
+        c.globalAlpha = 1;
+      } else if (p.k === 'boil'){
+        c.globalAlpha = Math.min(1, a * 1.4);
+        c.fillStyle = 'rgba(255,255,255,.85)'; c.strokeStyle = p.col; c.lineWidth = 2;
+        c.beginPath(); c.arc(p.x, p.y, p.size, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.globalAlpha = 1;
+      }
+    }
+  }
+
+  /* =========================================================
+     CANVAS DRAWING
+     ========================================================= */
+  function fitCanvas(){
+    var rect = canvas.getBoundingClientRect();
+    if (!rect.width) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 3);
+    var bw = Math.round(rect.width * dpr);
+    var bh = Math.round(rect.height * dpr);
+    if (canvas.width !== bw || canvas.height !== bh){ canvas.width = bw; canvas.height = bh; }
+    ctx.setTransform(bw / CW, 0, 0, bh / CH, 0, 0);
+  }
+
+  function roundRectPath(c, x, y, w, h, r){
+    r = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+  function pitcherPath(c){
+    c.beginPath();
+    c.moveTo(99, 170);
+    c.bezierCurveTo(100, 205, 105, 275, 115, 326);
+    c.quadraticCurveTo(118, 346, 142, 346);
+    c.lineTo(228, 346);
+    c.quadraticCurveTo(252, 346, 255, 326);
+    c.bezierCurveTo(265, 275, 270, 205, 271, 170);
+    c.closePath();
+  }
+  function starPath(c, x, y, r, inner){
+    c.beginPath();
+    for (var i = 0; i < 8; i++){
+      var a = -Math.PI / 2 + i * Math.PI / 4;
+      var rr = (i % 2 === 0) ? r : (inner || r * 0.38);
+      var px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr;
+      if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+    }
+    c.closePath();
+  }
+
+  function drawWand(t, tipY, on, zone, over){
+    var ny = tipY - 24;
+    var pipe = function(){
+      ctx.beginPath();
+      ctx.moveTo(356, 14);
+      ctx.bezierCurveTo(306, 12, 268, 20, 248, 40);
+      ctx.bezierCurveTo(230, 58, 214, 78, 190, 98);
+      ctx.lineTo(190, ny + 4);
+    };
+    ctx.save();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = COL.ink; ctx.lineWidth = 16; pipe(); ctx.stroke();
+    ctx.strokeStyle = '#DCE4EC'; ctx.lineWidth = 9.5; pipe(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(352, 11); ctx.bezierCurveTo(306, 9, 270, 17, 250, 37); ctx.stroke();
+    // joint knob
+    ctx.beginPath(); ctx.arc(248, 40, 12, 0, Math.PI * 2);
+    ctx.fillStyle = COL.yellow; ctx.strokeStyle = COL.ink; ctx.lineWidth = 3.5; ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(248, 40, 4.2, 0, Math.PI * 2); ctx.fillStyle = '#B8C4D0'; ctx.fill();
+    // collar
+    roundRectPath(ctx, 179, ny, 22, 9, 4);
+    ctx.fillStyle = COL.yellow; ctx.strokeStyle = COL.ink; ctx.lineWidth = 3; ctx.fill(); ctx.stroke();
+    // nozzle body
+    roundRectPath(ctx, 181, ny + 6, 18, 18, 6);
+    ctx.fillStyle = '#CBD6E1'; ctx.strokeStyle = COL.ink; ctx.lineWidth = 3.2; ctx.fill(); ctx.stroke();
+    // tip mouth
+    ctx.beginPath(); ctx.ellipse(190, tipY - 1, 6.5, 2.6, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#4A5560'; ctx.fill();
+
+    if (on){
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = over ? 'rgba(255,170,150,.95)' : 'rgba(255,255,255,.95)';
+      ctx.lineWidth = 3;
+      var wob = Math.sin(t * 22) * 1.5;
+      for (var i = -1; i <= 1; i++){
+        ctx.beginPath();
+        ctx.moveTo(190 + i * 4, tipY + 3);
+        ctx.quadraticCurveTo(190 + i * 14 + wob, tipY + 16, 190 + i * 20, tipY + 26 + (i === 0 ? 4 : 0));
+        ctx.stroke();
+      }
+    }
+    if (on && zone === 'deep'){
+      for (var k = 0; k < 3; k++){
+        var ph = (t * 1.7 + k / 3) % 1;
+        ctx.globalAlpha = (1 - ph) * 0.95;
+        ctx.strokeStyle = '#E0422A'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(190, tipY, 8 + ph * 44, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = '#E0422A'; ctx.lineWidth = 3.2; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      for (var d0 = -1; d0 <= 1; d0 += 2){
+        var sx = 190 + d0 * 24, sy = tipY - 12;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx + d0 * 10, sy + 4 + Math.sin(t * 30) * 2);
+        ctx.lineTo(sx + d0 * 6, sy + 10);
+        ctx.lineTo(sx + d0 * 18, sy + 12 + Math.cos(t * 24) * 2);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawGauge(t, zone, on, over){
+    var gx = 14, gw = 22;
+    var y0 = TIP_Y0, y1 = TIP_Y0 + TIP_SPAN;
+    var yA = tipYFor(D_SWEET_LO), yB = tipYFor(D_SWEET_HI);
+
+    ctx.save();
+    ctx.fillStyle = COL.ink;
+    ctx.font = "800 11px 'Pretendard', sans-serif";
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('깊이', gx + gw / 2, y0 - 13);
+
+    // outer dark frame
+    roundRectPath(ctx, gx - 2.5, y0 - 2.5, gw + 5, y1 - y0 + 5, 13);
+    ctx.fillStyle = COL.ink; ctx.fill();
+
+    // zones
+    ctx.save();
+    roundRectPath(ctx, gx, y0, gw, y1 - y0, 10); ctx.clip();
+    ctx.fillStyle = '#FFC24D'; ctx.fillRect(gx, y0, gw, yA - y0);
+    ctx.fillStyle = '#63C470'; ctx.fillRect(gx, yA, gw, yB - yA);
+    ctx.fillStyle = '#F2684A'; ctx.fillRect(gx, yB, gw, y1 - yB);
+    if (on){
+      var zy0, zy1, colA;
+      if (zone === 'shallow'){ zy0 = y0; zy1 = yA; colA = 0.45; }
+      else if (zone === 'sweet'){ zy0 = yA; zy1 = yB; colA = 0.55; }
+      else { zy0 = yB; zy1 = y1; colA = 0.35 + 0.3 * Math.sin(t * 16); }
+      ctx.fillStyle = 'rgba(255,255,255,' + Math.max(0, colA) + ')';
+      ctx.fillRect(gx, zy0, gw, zy1 - zy0);
+    }
+    ctx.strokeStyle = 'rgba(26,26,26,.55)'; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(gx, yA); ctx.lineTo(gx + gw, yA);
+    ctx.moveTo(gx, yB); ctx.lineTo(gx + gw, yB);
+    ctx.stroke();
+    ctx.restore();
+
+    // zone labels (outside, to the right of the bar)
+    ctx.fillStyle = 'rgba(26,26,26,.82)';
+    ctx.font = "800 11px 'Pretendard', sans-serif";
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    var lxC = gx + gw + 11;
+    ctx.fillText('얕음', lxC, (y0 + yA) / 2);
+    ctx.fillText('적정', lxC, (yA + yB) / 2);
+    ctx.fillText('깊음', lxC, (yB + y1) / 2);
+
+    // sweet glow bracket
+    if (on && zone === 'sweet' && !over){
+      ctx.strokeStyle = '#FFD23F'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(gx - 6, yA + 3); ctx.lineTo(gx - 6, yB - 3); ctx.stroke();
+    }
+
+    // marker
+    var my = clamp(tipYFor(state.depth), y0, y1);
+    ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = COL.ink; ctx.lineWidth = 2.6;
+    roundRectPath(ctx, gx - 5, my - 6, gw + 10, 12, 6); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(gx + gw / 2, my, 3.4, 0, Math.PI * 2);
+    ctx.fillStyle = on ? (zone === 'sweet' ? '#2E9E5B' : zone === 'deep' ? '#D9432C' : '#E58A1F') : COL.ink;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawScene(now){
+    var t = now;
+    var st = state;
+    var zone = st.steamOn ? currentZone() : 'idle';
+    var over = st.steamOn && st.temp > OVERHEAT;
+    var deepActive = st.steamOn && zone === 'deep';
+    var sweetActive = st.steamOn && zone === 'sweet' && !over;
+    var shallowActive = st.steamOn && zone === 'shallow';
+    var tipY = tipYFor(st.depth);
+
+    ctx.clearRect(0, 0, CW, CH);
+
+    // background
+    var bgGrad = ctx.createRadialGradient(185, 200, 30, 185, 210, 320);
+    bgGrad.addColorStop(0, '#FFFDF5'); bgGrad.addColorStop(0.65, '#FFF8E4'); bgGrad.addColorStop(1, '#FFEFC2');
+    ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, CW, CH);
+    ctx.fillStyle = 'rgba(255,221,0,.18)';
+    ctx.beginPath(); ctx.arc(185, 205, 146, 0, Math.PI * 2); ctx.fill();
+    ctx.save();
+    ctx.strokeStyle = 'rgba(26,26,26,.10)'; ctx.lineWidth = 2.5; ctx.setLineDash([1, 10]); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(185, 205, 132, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+    // counter
+    ctx.fillStyle = '#F2DFAC'; ctx.fillRect(0, 356, CW, 34);
+    ctx.fillStyle = '#E4CB8E'; ctx.fillRect(0, 356, CW, 4);
+
+    // glows
+    if (sweetActive){
+      var gg = ctx.createRadialGradient(185, 230, 40, 185, 230, 175);
+      gg.addColorStop(0, 'rgba(255,214,64,.40)'); gg.addColorStop(1, 'rgba(255,214,64,0)');
+      ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(185, 230, 175, 0, Math.PI * 2); ctx.fill();
+    }
+    if (over){
+      var pulse = 0.22 + 0.10 * Math.sin(t * 9);
+      var rg = ctx.createRadialGradient(185, 240, 50, 185, 240, 190);
+      rg.addColorStop(0, 'rgba(227,66,40,' + pulse.toFixed(3) + ')'); rg.addColorStop(1, 'rgba(227,66,40,0)');
+      ctx.fillStyle = rg; ctx.fillRect(0, 0, CW, CH);
+    }
+
+    // shake
+    var ox = 0, oy = 0;
+    if (deepActive){ ox = Math.sin(t * 62) * 4.2; oy = Math.cos(t * 47) * 2.6; }
+    else if (over){ ox = Math.sin(t * 38) * 1.3; oy = Math.cos(t * 31) * 0.8; }
+    ctx.save();
+    ctx.translate(ox, oy);
+
+    // shadow
+    ctx.fillStyle = 'rgba(26,26,26,.13)';
+    ctx.beginPath(); ctx.ellipse(186, 358, 106, 13, 0, 0, Math.PI * 2); ctx.fill();
+
+    // handle
+    ctx.save(); ctx.lineCap = 'round';
+    ctx.strokeStyle = COL.ink; ctx.lineWidth = 17;
+    ctx.beginPath(); ctx.moveTo(268, 196); ctx.bezierCurveTo(316, 198, 318, 292, 252, 302); ctx.stroke();
+    ctx.strokeStyle = '#DCE4EC'; ctx.lineWidth = 9.5;
+    ctx.beginPath(); ctx.moveTo(268, 196); ctx.bezierCurveTo(316, 198, 318, 292, 252, 302); ctx.stroke();
+    ctx.restore();
+
+    // body fill
+    var bodyGrad = ctx.createLinearGradient(99, 0, 271, 0);
+    bodyGrad.addColorStop(0, '#FAFCFD'); bodyGrad.addColorStop(0.35, '#E3EAF1');
+    bodyGrad.addColorStop(0.75, '#CBD6E1'); bodyGrad.addColorStop(1, '#B7C4D1');
+    pitcherPath(ctx); ctx.fillStyle = bodyGrad; ctx.fill();
+
+    // interior (clipped)
+    ctx.save();
+    pitcherPath(ctx); ctx.clip();
+    // inner wall at rim
+    ctx.fillStyle = '#CFD9E3';
+    ctx.beginPath(); ctx.ellipse(RIM_CX, RIM_CY, RIM_RX, RIM_RY, 0, 0, Math.PI * 2); ctx.fill();
+    // milk body
+    var milkGrad = ctx.createLinearGradient(0, SURF_Y, 0, 346);
+    milkGrad.addColorStop(0, '#FFFEF8'); milkGrad.addColorStop(1, '#F3E6CB');
+    ctx.fillStyle = milkGrad;
+    ctx.fillRect(90, SURF_Y, 190, 200);
+    if (st.burn > 0.5){
+      ctx.fillStyle = 'rgba(178,112,36,' + Math.min(0.42, st.burn / 100 * 0.45).toFixed(3) + ')';
+      ctx.fillRect(90, SURF_Y, 190, 200);
+    }
+    if (over){
+      ctx.fillStyle = 'rgba(213,72,42,' + (0.10 + 0.05 * Math.sin(t * 8)).toFixed(3) + ')';
+      ctx.fillRect(90, SURF_Y, 190, 200);
+    }
+    // side shading
+    var shL = ctx.createLinearGradient(100, 0, 132, 0);
+    shL.addColorStop(0, 'rgba(26,26,26,.15)'); shL.addColorStop(1, 'rgba(26,26,26,0)');
+    ctx.fillStyle = shL; ctx.fillRect(95, SURF_Y, 42, 190);
+    var shR = ctx.createLinearGradient(228, 0, 266, 0);
+    shR.addColorStop(0, 'rgba(26,26,26,0)'); shR.addColorStop(1, 'rgba(26,26,26,.19)');
+    ctx.fillStyle = shR; ctx.fillRect(228, SURF_Y, 44, 190);
+
+    // swirl arcs when sweet (rolling)
+    if (sweetActive){
+      ctx.save();
+      ctx.lineCap = 'round';
+      for (var k = 0; k < 3; k++){
+        var a0 = t * 2.6 + k * 2.094;
+        ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 4.5;
+        ctx.beginPath(); ctx.ellipse(185, 240, 50, 30, 0, a0, a0 + 1.25); ctx.stroke();
+        var dx = 185 + Math.cos(a0 + 1.25) * 50, dy = 240 + Math.sin(a0 + 1.25) * 30;
+        ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = 'rgba(190,160,100,.55)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(dx, dy, 3.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // foam band
+    var mf = st.microfoam / 100;
+    if (st.microfoam > 1){
+      var th = 3 + mf * 10;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.strokeStyle = '#E3D3B0'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(185, SURF_Y - 4 - th * 0.25, 72, 12 + th * 0.45, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      var nd = Math.round(mf * 16);
+      for (var i = 0; i < nd; i++){
+        var ang = rnd(i + 11) * Math.PI * 2, rr = Math.sqrt(rnd(i + 29)) * 0.82;
+        var bx = 185 + Math.cos(ang) * 64 * rr;
+        var by = SURF_Y - 3 - th * 0.2 + Math.sin(ang) * (9 + th * 0.3) * rr;
+        ctx.fillStyle = 'rgba(214,192,148,.75)';
+        ctx.beginPath(); ctx.arc(bx, by, 1.2 + rnd(i + 51) * 1.4, 0, Math.PI * 2); ctx.fill();
+      }
+      if (mf > 0.55){
+        ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.ellipse(185, SURF_Y - 5, 58, 8 + th * 0.35, 0, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
+      }
+    }
+
+    // big bubbles (coarse air)
+    var nb = Math.floor(st.bigBubbles / 100 * 11);
+    for (var b = 0; b < nb; b++){
+      var bbx = 120 + rnd(b + 3) * 130;
+      var bby = SURF_Y - 6 + (rnd(b + 7) - 0.5) * 12 - (st.microfoam > 40 ? 4 : 0);
+      var br = 4.2 + rnd(b + 13) * 5.2;
+      ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = '#CDB88F'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(bbx, bby, br, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(205,184,143,.9)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(bbx - br * 0.25, bby - br * 0.25, br * 0.45, Math.PI * 0.9, Math.PI * 1.5); ctx.stroke();
+    }
+    if (shallowActive && !over){
+      for (var q = 0; q < 3; q++){
+        var ph = (t * 1.9 + q / 3) % 1;
+        var pbx = 132 + rnd(q + 41) * 106 + Math.sin(t * 3 + q) * 4;
+        ctx.globalAlpha = 1 - ph;
+        ctx.strokeStyle = '#CDB88F'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(pbx, SURF_Y - 4, 4 + ph * 13, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    // overheat curds
+    if (st.burn > 12){
+      var nc = Math.min(14, Math.floor(st.burn / 100 * 16));
+      for (var cI = 0; cI < nc; cI++){
+        var cxp = 118 + rnd(cI + 61) * 136, cyp = SURF_Y + 6 + rnd(cI + 67) * 96;
+        ctx.fillStyle = 'rgba(238,214,168,.95)'; ctx.strokeStyle = 'rgba(168,112,44,.8)'; ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(cxp, cyp, 3.2 + rnd(cI + 71) * 3.4, 2.2 + rnd(cI + 73) * 2.4, rnd(cI + 79) * 3, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+      }
+    }
+
+    // milk surface ellipse
+    ctx.fillStyle = '#FFFEF9';
+    ctx.strokeStyle = '#D7C5A2'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.ellipse(185, SURF_Y, 76, 15, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(214,196,160,.7)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.ellipse(185, SURF_Y + 1, 66, 10.5, 0, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
+
+    ctx.restore(); // end clip
+
+    // body outline + rim outline
+    pitcherPath(ctx); ctx.strokeStyle = COL.ink; ctx.lineWidth = 4.2; ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(RIM_CX, RIM_CY, RIM_RX, RIM_RY, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = COL.ink; ctx.lineWidth = 4.2; ctx.stroke();
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(RIM_CX, RIM_CY, RIM_RX - 5, RIM_RY - 4.5, 0, Math.PI * 1.05, Math.PI * 1.95);
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.stroke();
+    ctx.restore();
+
+    // spout
+    ctx.beginPath();
+    ctx.moveTo(100, 164); ctx.quadraticCurveTo(78, 152, 70, 148);
+    ctx.quadraticCurveTo(84, 168, 100, 182); ctx.closePath();
+    ctx.fillStyle = '#E9EFF4'; ctx.strokeStyle = COL.ink; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.fill(); ctx.stroke();
+
+    // yellow badge on pitcher front
+    ctx.save();
+    ctx.translate(228, 302); ctx.rotate(-0.06);
+    ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2);
+    ctx.fillStyle = COL.yellow; ctx.strokeStyle = COL.ink; ctx.lineWidth = 3.4; ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = COL.ink; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+    for (var kk = -1; kk <= 1; kk++){
+      ctx.beginPath();
+      ctx.moveTo(kk * 6, 7);
+      ctx.quadraticCurveTo(kk * 6 - 4, 2, kk * 6, -1);
+      ctx.quadraticCurveTo(kk * 6 + 4, -4, kk * 6, -8);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // sweet glow ring around rim
+    if (sweetActive){
+      var ga = 0.65 + 0.25 * Math.sin(t * 6);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(86,200,120,' + ga.toFixed(3) + ')';
+      ctx.lineWidth = 5; ctx.shadowColor = '#FFD23F'; ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.ellipse(RIM_CX, RIM_CY + 4, RIM_RX + 5, RIM_RY + 5, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+    if (over){
+      var oga = 0.5 + 0.35 * Math.sin(t * 10);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(224,66,42,' + oga.toFixed(3) + ')'; ctx.lineWidth = 5.5;
+      ctx.beginPath(); ctx.ellipse(RIM_CX, RIM_CY + 12, RIM_RX + 9, RIM_RY + 44, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+
+    // wand + particles
+    drawWand(t, tipY, st.steamOn, zone, over);
+    drawParts(ctx);
+
+    ctx.restore(); // end shake
+
+    // gauge (fixed)
+    drawGauge(t, zone, st.steamOn, over);
+  }
+
+  /* =========================================================
+     CUP SVGs (result illustrations)
+     ========================================================= */
+  var cupSeq = 0;
+  function cupSVG(type){
+    var uid = 'cup' + (++cupSeq);
+    var top = '';
+    var bodyPath = 'M 48 100 C 50 152 70 196 102 206 L 158 206 C 190 196 210 152 212 100 Z';
+
+    if (type === 'latte'){
+      top =
+        '<ellipse cx="130" cy="100" rx="76" ry="18" fill="#FFF7E6"/>' +
+        '<ellipse cx="130" cy="102" rx="66" ry="14.5" fill="#B17B47" stroke="#8C5C2E" stroke-width="2.5"/>' +
+        '<ellipse cx="130" cy="103" rx="56" ry="11" fill="#C08A52"/>' +
+        '<path d="M 130 117 C 121 108 104 104 104 94 C 104 84 118 83 130 94 C 142 83 156 84 156 94 C 156 104 139 108 130 117 Z" fill="#FFFFFF" stroke="#E3D3B0" stroke-width="2.2" stroke-linejoin="round"/>' +
+        '<path d="M 130 109 C 125 105 116 101 116 96 C 116 91 124 91 130 97 C 136 91 144 91 144 96 C 144 101 135 105 130 109 Z" fill="#F7EEDB"/>' +
+        '<path d="M 90 101 Q 103 95 112 101" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round"/>' +
+        '<path d="M 170 101 Q 157 95 148 101" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round"/>' +
+        '<path d="M 85 91 Q 100 83 113 89" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" opacity=".9"/>' +
+        '<path d="M 175 91 Q 160 83 147 89" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" opacity=".9"/>' +
+        '<g fill="none" stroke="#C9BBA1" stroke-width="5" stroke-linecap="round">' +
+          '<path d="M 96 78 C 88 66 104 60 96 46"/>' +
+          '<path d="M 130 72 C 122 58 140 52 130 36"/>' +
+          '<path d="M 164 78 C 156 66 172 60 164 46"/>' +
+        '</g>' +
+        '<g fill="#FFDD00" stroke="#1A1A1A" stroke-width="2.2" stroke-linejoin="round">' +
+          '<path d="M 68 44 L 72 53 L 81 57 L 72 61 L 68 70 L 64 61 L 55 57 L 64 53 Z"/>' +
+          '<path d="M 196 46 L 199 53 L 206 56 L 199 59 L 196 66 L 193 59 L 186 56 L 193 53 Z"/>' +
+          '<path d="M 44 82 L 46 87 L 51 89 L 46 91 L 44 96 L 42 91 L 37 89 L 42 87 Z" fill="#FFFFFF"/>' +
+        '</g>';
+    } else if (type === 'coarse'){
+      top =
+        '<ellipse cx="130" cy="102" rx="66" ry="14.5" fill="#9A6A3C"/>' +
+        '<path d="M 58 100 C 48 78 68 60 86 68 C 88 44 124 36 136 56 C 150 36 184 44 182 66 C 204 58 216 84 202 100 C 202 114 176 122 130 122 C 84 122 58 114 58 100 Z" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="4.2" stroke-linejoin="round"/>' +
+        '<g fill="#FFFDF5" stroke="#CDB88F" stroke-width="2.4">' +
+          '<circle cx="92" cy="82" r="9"/><circle cx="122" cy="66" r="10"/><circle cx="152" cy="76" r="8"/>' +
+          '<circle cx="176" cy="90" r="7"/><circle cx="112" cy="98" r="7"/><circle cx="144" cy="100" r="6"/><circle cx="70" cy="96" r="5"/>' +
+        '</g>' +
+        '<g fill="none" stroke="rgba(205,184,143,.95)" stroke-width="1.8" stroke-linecap="round">' +
+          '<path d="M 88 79 a 4 4 0 0 1 5 -2"/><path d="M 117 62 a 4.5 4.5 0 0 1 5.5 -2"/><path d="M 148 73 a 3.5 3.5 0 0 1 4.5 -1.5"/>' +
+        '</g>' +
+        '<path d="M 208 66 l 6 -8 M 214 76 l 9 -3 M 204 58 l 1 -9" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round" fill="none"/>' +
+        '<circle cx="222" cy="84" r="3.2" fill="#FFFDF5" stroke="#1A1A1A" stroke-width="2.2"/>' +
+        '<circle cx="212" cy="96" r="2.4" fill="#FFFDF5" stroke="#1A1A1A" stroke-width="2"/>' +
+        '<path d="M 96 78 C 88 66 104 60 96 46" fill="none" stroke="#C9BBA1" stroke-width="4.5" stroke-linecap="round" opacity=".8"/>';
+    } else if (type === 'flat'){
+      top =
+        '<ellipse cx="130" cy="100" rx="76" ry="18" fill="#FFF7E6"/>' +
+        '<ellipse cx="130" cy="102" rx="66" ry="14.5" fill="#F7F4EA" stroke="#C9BDA4" stroke-width="2.5"/>' +
+        '<ellipse cx="130" cy="103" rx="52" ry="9.5" fill="#FCFAF3" stroke="#DDD2BC" stroke-width="2"/>' +
+        '<path d="M 96 103 L 164 103" stroke="#BFB299" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 9"/>' +
+        '<g fill="none" stroke="#C9BBA1" stroke-width="3.6" stroke-linecap="round" opacity=".85">' +
+          '<path d="M 104 86 C 100 78 108 74 104 66"/>' +
+          '<path d="M 130 82 C 126 74 134 70 130 62"/>' +
+          '<path d="M 156 86 C 152 78 160 74 156 66"/>' +
+        '</g>' +
+        '<g transform="translate(206 70)">' +
+          '<circle cx="0" cy="0" r="17" fill="#FFF3D6" stroke="#1A1A1A" stroke-width="3.2"/>' +
+          '<circle cx="-4" cy="-3" r="2.2" fill="#1A1A1A"/><circle cx="4" cy="-3" r="2.2" fill="#1A1A1A"/>' +
+          '<path d="M -6 5 Q 0 1 6 5" fill="none" stroke="#1A1A1A" stroke-width="2.4" stroke-linecap="round"/>' +
+        '</g>';
+    } else if (type === 'burnt'){
+      top =
+        '<ellipse cx="130" cy="102" rx="66" ry="14.5" fill="#E8C690"/>' +
+        '<path d="M 86 104 C 100 90 124 92 138 100 C 152 108 172 106 178 94 C 176 114 150 122 130 120 C 106 118 90 112 86 104 Z" fill="#C99A5A" opacity=".92"/>' +
+        '<path d="M 96 96 C 110 88 128 90 140 96" fill="none" stroke="#F5E7C9" stroke-width="4" stroke-linecap="round"/>' +
+        '<ellipse cx="112" cy="106" rx="7" ry="5" fill="#F4E6C6" stroke="#A9763C" stroke-width="2"/>' +
+        '<ellipse cx="152" cy="108" rx="6" ry="4.5" fill="#F4E6C6" stroke="#A9763C" stroke-width="2"/>' +
+        '<ellipse cx="134" cy="112" rx="5" ry="3.8" fill="#F4E6C6" stroke="#A9763C" stroke-width="2"/>' +
+        '<ellipse cx="130" cy="100" rx="90" ry="26" fill="none" stroke="#E0422A" stroke-width="4" stroke-dasharray="10 8"/>' +
+        '<g fill="none" stroke="#9C8F7C" stroke-width="5.5" stroke-linecap="round">' +
+          '<path d="M 96 78 C 86 62 106 58 96 40"/>' +
+          '<path d="M 130 70 C 120 54 140 48 130 32"/>' +
+          '<path d="M 164 78 C 154 64 174 58 164 42"/>' +
+        '</g>' +
+        '<g transform="translate(202 58)">' +
+          '<path d="M 0 -20 L 20 16 L -20 16 Z" fill="#E0422A" stroke="#1A1A1A" stroke-width="3.2" stroke-linejoin="round"/>' +
+          '<rect x="-2.5" y="-8" width="5" height="13" rx="2" fill="#fff"/>' +
+          '<circle cx="0" cy="10" r="2.8" fill="#fff"/>' +
+        '</g>';
+    } else { // lukewarm
+      top =
+        '<ellipse cx="130" cy="100" rx="76" ry="18" fill="#FFF7E6"/>' +
+        '<ellipse cx="130" cy="102" rx="66" ry="14.5" fill="#F4F1E8" stroke="#B9C4CC" stroke-width="2.5"/>' +
+        '<ellipse cx="130" cy="103" rx="50" ry="9" fill="#FAF8F1" stroke="#D6D1C2" stroke-width="2"/>' +
+        '<g fill="none" stroke="#9CC5E2" stroke-width="4.5" stroke-linecap="round">' +
+          '<path d="M 92 78 C 86 70 94 64 88 54"/>' +
+          '<path d="M 130 70 C 124 62 132 56 126 46"/>' +
+          '<path d="M 168 78 C 162 70 170 64 164 54"/>' +
+        '</g>' +
+        '<g transform="translate(202 66)">' +
+          '<circle cx="0" cy="0" r="18" fill="#E6F3FB" stroke="#1A1A1A" stroke-width="3.4"/>' +
+          '<rect x="-3" y="-11" width="6" height="14" rx="3" fill="#fff" stroke="#1A1A1A" stroke-width="2.2"/>' +
+          '<circle cx="0" cy="6" r="5" fill="#4A9BD1" stroke="#1A1A1A" stroke-width="2.2"/>' +
+          '<rect x="-1.2" y="-6" width="2.4" height="10" rx="1.2" fill="#4A9BD1"/>' +
+        '</g>';
+    }
+
+    return '' +
+      '<svg viewBox="0 0 260 246" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+        '<defs><clipPath id="body-' + uid + '"><path d="' + bodyPath + '"/></clipPath></defs>' +
+        '<ellipse cx="130" cy="214" rx="98" ry="17" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="4.5"/>' +
+        '<ellipse cx="130" cy="210" rx="66" ry="9" fill="#F2EBDA"/>' +
+        '<path d="M 202 118 C 248 116 250 170 198 176" fill="none" stroke="#1A1A1A" stroke-width="15" stroke-linecap="round"/>' +
+        '<path d="M 202 118 C 248 116 250 170 198 176" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>' +
+        '<path d="' + bodyPath + '" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="4.5" stroke-linejoin="round"/>' +
+        '<g clip-path="url(#body-' + uid + ')">' +
+          '<path d="M 40 150 Q 130 172 220 150 L 220 178 Q 130 200 40 178 Z" fill="#FFDD00" stroke="#1A1A1A" stroke-width="3.6"/>' +
+          '<circle cx="130" cy="172" r="11" fill="#1A1A1A"/>' +
+          '<path d="M 130 178 C 125 174 121 172 121 168 C 121 165 126 164 130 168 C 134 164 139 165 139 168 C 139 172 135 174 130 178 Z" fill="#FFDD00"/>' +
+        '</g>' +
+        top +
+        '<path d="M 48 100 C 50 152 70 196 102 206 L 158 206 C 190 196 210 152 212 100" fill="none" stroke="#1A1A1A" stroke-width="4.5" stroke-linecap="round"/>' +
+        '<ellipse cx="130" cy="100" rx="82" ry="21" fill="none" stroke="#1A1A1A" stroke-width="4.5"/>' +
+      '</svg>';
+  }
+
+  /* =========================================================
+     INPUT BINDINGS
+     ========================================================= */
+  function openHow(){
+    ensureAudio();
+    elModalHow.hidden = false;
+    audio.ding();
+  }
+  function closeHow(){ elModalHow.hidden = true; }
+
+  function toggleMute(){
+    if (!audio.available){
+      // no AudioContext on this device
+      return;
+    }
+    ensureAudio();
+    state.muted = !state.muted;
+    audio.setMuted(state.muted);
+    elBtnMute.classList.toggle('muted', state.muted);
+    elBtnMute.setAttribute('aria-pressed', state.muted ? 'true' : 'false');
+    elBtnMute.setAttribute('aria-label', state.muted ? '음소거 해제' : '음소거');
+    icoVolOn.hidden = state.muted;
+    icoVolOff.hidden = !state.muted;
+    if (!state.muted) audio.ding();
+  }
+
+  function bindHold(btn, dir){
+    var t1 = 0, iv = 0;
+    function stop(){ clearTimeout(t1); clearInterval(iv); t1 = 0; iv = 0; }
+    btn.addEventListener('pointerdown', function(e){
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      e.preventDefault();
+      setDepth(state.depth + dir * 6);
+      stop();
+      t1 = setTimeout(function(){
+        iv = setInterval(function(){ setDepth(state.depth + dir * 5); }, 70);
+      }, 240);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function(ev){ btn.addEventListener(ev, stop); });
+    btn.addEventListener('click', function(e){
+      if (e.detail === 0) setDepth(state.depth + dir * 6);
+    });
+    btn.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+  }
+
+  function initDrag(){
+    var stage = $('stage');
+    var drag = null;
+    stage.addEventListener('pointerdown', function(e){
+      if (e.target && e.target.closest && e.target.closest('button')) return;
+      drag = { id: e.pointerId, lastY: e.clientY };
+      try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+      e.preventDefault();
+    });
+    stage.addEventListener('pointermove', function(e){
+      if (!drag || e.pointerId !== drag.id) return;
+      var dy = e.clientY - drag.lastY;
+      drag.lastY = e.clientY;
+      setDepth(state.depth + dy * 0.52);
+      e.preventDefault();
+    });
+    function end(e){ if (drag && e.pointerId === drag.id) drag = null; }
+    stage.addEventListener('pointerup', end);
+    stage.addEventListener('pointercancel', end);
+    stage.addEventListener('lostpointercapture', function(){ drag = null; });
+  }
+
+  function boot(){
+    // audio support note + mute button state
+    if (!audio.available){
+      elAudioNote.hidden = false;
+      elBtnMute.classList.add('unsupported');
+      elBtnMute.setAttribute('aria-label', '이 기기는 소리를 지원하지 않음');
+    }
+
+    renderStartBest();
+    showScreen('start');
+
+    $('btnStart').addEventListener('click', function(){ startGame(); });
+    $('btnHow').addEventListener('click', openHow);
+    $('btnHowClose').addEventListener('click', closeHow);
+    elModalHow.addEventListener('click', function(e){ if (e.target === elModalHow) closeHow(); });
+    elBtnMute.addEventListener('click', toggleMute);
+    elSteamBtn.addEventListener('click', toggleSteam);
+    bindHold(elBtnDeeper, +1);
+    bindHold(elBtnShallower, -1);
+
+    $('btnNext').addEventListener('click', function(){
+      ensureAudio();
+      if (state.screen !== 'result') return;
+      audio.ding();
+      if (state.round < 2){
+        showScreen('game');
+        startRound(state.round + 1);
+      } else {
+        showFinalScreen();
+      }
+    });
+    $('btnRetry').addEventListener('click', function(){
+      ensureAudio();
+      state.results = [];
+      showScreen('game');
+      startRound(0);
+    });
+    $('btnHome').addEventListener('click', function(){
+      audio.setLayers({});
+      renderStartBest();
+      showScreen('start');
+    });
+
+    initDrag();
+
+    if (window.ResizeObserver){
+      try { new ResizeObserver(function(){ if (state.screen === 'game') fitCanvas(); }).observe(canvas); } catch (e) {}
+    }
+    window.addEventListener('resize', function(){ if (state.screen === 'game') fitCanvas(); });
+
+    fitCanvas();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  /* ---------- debug / test hook (read state + fast-forward helpers) ---------- */
+  window.__steam = {
+    state: function(){
+      return {
+        screen: state.screen, round: state.round, temp: state.temp, depth: state.depth,
+        zone: state.steamOn ? currentZone() : 'idle', steamOn: state.steamOn,
+        microfoam: state.microfoam, bigBubbles: state.bigBubbles, burn: state.burn,
+        screech: state.screech, elapsed: state.elapsed,
+        results: state.results.map(function(r){ return { grade: r.grade, score: r.score, cup: r.cup, temp: r.temp, screech: r.screech }; }),
+        audio: audio.info()
+      };
+    },
+    setDepth: function(v){ state.depth = clamp(v, 0, 100); updateHud(); },
+    setTemp: function(v){ state.temp = clamp(v, 0, 96); updateHud(); },
+    judgeNow: function(){ if (state.steamOn) judge(false); }
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
+</body>
+</html>
